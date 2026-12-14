@@ -13,9 +13,10 @@ struct DawnAmbience: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.isPageVisible) private var isPageVisible
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || scenePhase != .active)) { timeline in
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || scenePhase != .active || !isPageVisible)) { timeline in
             let time = reduceMotion ? AmbienceTime.still : timeline.date.timeIntervalSinceReferenceDate
             Canvas { context, size in
                 // The sky is the top half of the screen, behind the sun.
@@ -81,9 +82,10 @@ struct SunBeams: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.isPageVisible) private var isPageVisible
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || scenePhase != .active)) { timeline in
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || scenePhase != .active || !isPageVisible)) { timeline in
             let time = reduceMotion ? AmbienceTime.still : timeline.date.timeIntervalSinceReferenceDate
             Canvas { context, size in
                 let origin = CGPoint(x: center.x * size.width, y: center.y * size.height)
