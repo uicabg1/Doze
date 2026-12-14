@@ -55,4 +55,13 @@ struct SleepCalculatorTests {
 
         #expect(estimatedHours == 6.0, "4 cycles of 90 minutes should equal 6.0 hours.")
     }
+
+    // 5. Test for wakeUpTime(from:cycles:latencyMinutes:)
+    @Test("Wake-up time for a specific number of cycles", arguments: [(0, 15), (1, 105), (5, 465), (7, 645)])
+    func testWakeUpTimeForCycles(cycles: Int, expectedMinutes: Int) throws {
+        let bedTime = Date(timeIntervalSince1970: 0)
+        let wakeTime = calculator.wakeUpTime(from: bedTime, cycles: cycles, latencyMinutes: latencyMinutes)
+
+        #expect(wakeTime == bedTime.addingTimeInterval(TimeInterval(expectedMinutes * 60)))
+    }
 }

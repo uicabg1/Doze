@@ -11,8 +11,16 @@ import Observation
 @Observable
 @MainActor
 final class WakeUpViewModel {
+    /// The hero time split so each part can be swiped on its own.
+    struct TimeParts: Equatable {
+        let hour: String
+        let minute: String
+        /// AM/PM symbol, or `nil` in 24-hour locales.
+        let period: String?
+    }
+
     /// Cycle counts the user can pick, in ascending order.
-    let availableCycles: [Int]
+    let availableCycles = Array(0...7)
     let latencyMinutes: Int
 
     private(set) var selectedCycles: Int = 5
@@ -22,6 +30,9 @@ final class WakeUpViewModel {
 
     @ObservationIgnored private let calculator = SleepCalculator()
     @ObservationIgnored private let timeFormat: Date.FormatStyle
+    @ObservationIgnored private let hourFormatter: DateFormatter
+    @ObservationIgnored private let minuteFormatter: DateFormatter
+    @ObservationIgnored private let periodFormatter: DateFormatter?
 
     init(
         now: Date = .now,
@@ -31,38 +42,54 @@ final class WakeUpViewModel {
     ) {
         self.bedTime = now
         self.latencyMinutes = latencyMinutes
-        self.availableCycles = calculator.userDreamCycles
+
         var format = Date.FormatStyle(date: .omitted, time: .shortened)
         format.locale = locale
         format.timeZone = timeZone
         self.timeFormat = format
+
+        // "j" resolves to the locale's preferred hour format; it contains "a" in 12-hour locales.
+        let usesTwelveHours = DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: locale)?.contains("a") ?? false
+        func formatter(_ pattern: String) -> DateFormatter {
+            let formatter = DateFormatter()
+            formatter.locale = locale
+            formatter.timeZone = timeZone
+            formatter.dateFormat = pattern
+            return formatter
+        }
+        self.hourFormatter = formatter(usesTwelveHours ? "h" : "HH")
+        self.minuteFormatter = formatter("mm")
+        self.periodFormatter = usesTwelveHours ? formatter("a") : nil
     }
 
     // MARK: Derived values
 
     var wakeUpTime: Date {
-        let times = calculator.calculateWakeUpTimes(from: bedTime, latencyMinutes: latencyMinutes)
-        guard let index = availableCycles.firstIndex(of: selectedCycles), times.indices.contains(index) else {
-            return bedTime
-        }
-        return times[index]
+        calculator.wakeUpTime(from: bedTime, cycles: selectedCycles, latencyMinutes: latencyMinutes)
     }
 
     var wakeUpTimeText: String { wakeUpTime.formatted(timeFormat) }
 
-    var bedTimeText: String { followsCurrentTime ? "Now" : bedTime.formatted(timeFormat) }
-
-    /// Label above the hero time, e.g. "If you fall asleep now".
-    var bedTimePrompt: String {
-        followsCurrentTime ? "If you fall asleep now" : "If you fall asleep at \(bedTimeText)"
+    var wakeUpTimeParts: TimeParts {
+        TimeParts(
+            hour: hourFormatter.string(from: wakeUpTime),
+            minute: minuteFormatter.string(from: wakeUpTime),
+            period: periodFormatter?.string(from: wakeUpTime)
+        )
     }
+
+    var bedTimeText: String { followsCurrentTime ? "Now" : bedTime.formatted(timeFormat) }
 
     /// Sleep time for the selected cycles, without latency, e.g. "7 h 30 min".
     var estimatedSleepText: String {
         let totalMinutes = selectedCycles * calculator.dreamCycleMinutes
         let hours = totalMinutes / 60
         let minutes = totalMinutes % 60
-        return minutes == 0 ? "\(hours) h" : "\(hours) h \(minutes) min"
+        switch (hours, minutes) {
+        case (0, _): return "\(minutes) min"
+        case (_, 0): return "\(hours) h"
+        default: return "\(hours) h \(minutes) min"
+        }
     }
 
     /// Fill of the cycle arc, from 0 to 1.
@@ -78,13 +105,16 @@ final class WakeUpViewModel {
         selectedCycles = cycles
     }
 
-    /// Sets a custom bedtime. The time picker keeps today's date, so a time more than
-    /// 12 h in the past (e.g. 00:30 picked at 23:00) means the coming night.
-    func setBedTime(_ date: Date, now: Date = .now) {
-        let rolloverThreshold: TimeInterval = 12 * 60 * 60
-        bedTime = now.timeIntervalSince(date) > rolloverThreshold
-            ? Calendar.current.date(byAdding: .day, value: 1, to: date) ?? date
-            : date
+    /// Moves the bedtime (hidden gesture: swiping the hero time's hour, minutes or AM/PM).
+    /// The result stays within [now − 1 h, now + 23 h), so the time of day always matches
+    /// what the user sees and never lands in a past night.
+    func shiftBedTime(byMinutes minutes: Int, now: Date = .now) {
+        let day: TimeInterval = 24 * 60 * 60
+        let lowerBound = now.addingTimeInterval(-60 * 60)
+        var shifted = bedTime.addingTimeInterval(TimeInterval(minutes * 60))
+        while shifted < lowerBound { shifted += day }
+        while shifted >= lowerBound + day { shifted -= day }
+        bedTime = shifted
         followsCurrentTime = false
     }
 

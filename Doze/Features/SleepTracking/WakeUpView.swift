@@ -8,65 +8,24 @@
 import SwiftUI
 
 /// Home: "if I fall asleep now, when should I wake up?"
-/// The hero is the wake-up time; sliding the cycle arc changes it. The label above
-/// the time ("If you fall asleep now") is a quiet control that lets you pick another bedtime.
+/// The hero is the wake-up time; sliding the cycle arc changes it. Swiping the time's
+/// hour, minutes or AM/PM (hidden shortcut) moves the bedtime away from "now".
 struct WakeUpView: View {
     @State private var viewModel = WakeUpViewModel()
-    @State private var isPickingBedTime = false
+    /// Bumped on every swipe step so the haptic fires only for user input, not clock refreshes.
+    @State private var swipeSteps = 0
 
     @Environment(\.scenePhase) private var scenePhase
-
-    private var cyclesBinding: Binding<Int> {
-        Binding(get: { viewModel.selectedCycles }, set: { viewModel.select(cycles: $0) })
-    }
-
-    private var cycleRange: ClosedRange<Int> {
-        (viewModel.availableCycles.first ?? 3)...(viewModel.availableCycles.last ?? 7)
-    }
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                Text("Wake-up Time")
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(.dozeTextPrimary)
-                    .padding(.top, DozeSpacing.s)
-
-                Image("doze_sun_clouds_transparent")
-                    .resizable()
-                    .scaledToFit()
-                    .containerRelativeFrame(.horizontal) { width, _ in width * 0.6 }
-                    .padding(.top, DozeSpacing.l)
-                    .accessibilityHidden(true)
-
-                BedTimePromptButton(text: viewModel.bedTimePrompt) {
-                    isPickingBedTime = true
-                }
-                .padding(.top, DozeSpacing.l)
-
-                HeroTimeView(
-                    time: viewModel.wakeUpTimeText,
-                    subtitle: "\(viewModel.estimatedSleepText) of sleep",
-                    animationValue: viewModel.wakeUpTime
-                )
-
-                CycleArcView(
-                    cycles: cyclesBinding,
-                    range: cycleRange,
-                    accessibilityHint: "wake up at \(viewModel.wakeUpTimeText)"
-                )
-                .frame(maxWidth: 320)
-                .padding(.top, DozeSpacing.xxl)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, DozeSpacing.screenMargin)
-            .padding(.bottom, DozeSpacing.xl)
+        // Fill the screen when everything fits; scroll only at large text sizes.
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content }
         }
-        .scrollBounceBehavior(.basedOnSize)
         .background { Color.dozeCanvas.ignoresSafeArea() }
-        .sheet(isPresented: $isPickingBedTime) {
-            BedTimeSheet(viewModel: viewModel)
-        }
+        .sensoryFeedback(.selection, trigger: swipeSteps)
         .task(id: viewModel.followsCurrentTime) {
             // While the bedtime is "now", keep the result in step with the clock.
             guard viewModel.followsCurrentTime else { return }
@@ -79,104 +38,107 @@ struct WakeUpView: View {
             if phase == .active { viewModel.refresh() }
         }
     }
+
+    private var content: some View {
+        VStack(spacing: 0) {
+            Text("Wake-up Time")
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(.dozeTextPrimary)
+                .padding(.top, DozeSpacing.s)
+
+            SunIllustration()
+                .padding(.top, DozeSpacing.l)
+
+            let parts = viewModel.wakeUpTimeParts
+            HeroTimeView(
+                hour: parts.hour,
+                minute: parts.minute,
+                period: parts.period,
+                accessibilityTime: viewModel.wakeUpTimeText,
+                onHourSwipe: { shift(by: $0 * 60) },
+                onMinuteSwipe: { shift(by: $0 * 5) },
+                onPeriodSwipe: { shift(by: $0 * 12 * 60) }
+            )
+            .padding(.top, DozeSpacing.l)
+
+            Text("Estimated sleep · \(viewModel.estimatedSleepText)")
+                .font(.subheadline)
+                .foregroundStyle(.dozeTextSecondary)
+                .padding(.top, DozeSpacing.s)
+
+            ResetToNowButton(isVisible: !viewModel.followsCurrentTime, bedTime: viewModel.bedTimeText) {
+                withAnimation(reduceMotion ? .dozeReduced : .dozeSmooth) { viewModel.resetToNow() }
+            }
+
+            Spacer(minLength: DozeSpacing.xl)
+
+            CycleArcView(
+                cycles: Binding(get: { viewModel.selectedCycles }, set: { viewModel.select(cycles: $0) }),
+                range: (viewModel.availableCycles.first ?? 0)...(viewModel.availableCycles.last ?? 7),
+                accessibilityHint: "wake up at \(viewModel.wakeUpTimeText)"
+            )
+        }
+        .padding(.horizontal, DozeSpacing.screenMargin)
+        .padding(.bottom, DozeSpacing.xl)
+    }
+
+    private func shift(by minutes: Int) {
+        viewModel.shiftBedTime(byMinutes: minutes)
+        swipeSteps += 1
+    }
 }
 
 // MARK: - Subviews
 
-/// Quiet label above the hero time; tapping it opens the bedtime picker.
-private struct BedTimePromptButton: View {
-    let text: String
+/// The sun cropped to a wide frame so the sun leads and only a strip of clouds shows,
+/// fading into the canvas at the bottom.
+private struct SunIllustration: View {
+    var body: some View {
+        Color.clear
+            .aspectRatio(1.6, contentMode: .fit)
+            .overlay(alignment: .top) {
+                Image("doze_sun_clouds_transparent")
+                    .resizable()
+                    .scaledToFit()
+            }
+            .clipped()
+            .mask {
+                LinearGradient(
+                    stops: [.init(color: .black, location: 0.7), .init(color: .clear, location: 1)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
+            .containerRelativeFrame(.horizontal) { width, _ in width - 2 * DozeSpacing.screenMargin }
+            .accessibilityHidden(true)
+    }
+}
+
+/// Quiet way back to "now"; it keeps its space so the layout doesn't jump.
+private struct ResetToNowButton: View {
+    let isVisible: Bool
+    let bedTime: String
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: DozeSpacing.xs) {
-                Text(text)
-                    .monospacedDigit()
-                Image(systemName: "chevron.down")
-                    .font(.caption.weight(.semibold))
+                Text("Falling asleep at \(bedTime)")
+                    .foregroundStyle(.dozeTextTertiary)
+                Text("Reset")
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.dozeAccent)
             }
-            .font(.subheadline)
-            .foregroundStyle(.dozeTextSecondary)
+            .font(.footnote)
+            .monospacedDigit()
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityHint("Choose another bedtime")
-    }
-}
-
-/// Hero time with a muted subtitle underneath.
-struct HeroTimeView: View {
-    let time: String
-    let subtitle: String
-    let animationValue: Date
-
-    @ScaledMetric(relativeTo: .largeTitle) private var timeSize: CGFloat = 64
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        VStack(spacing: DozeSpacing.s) {
-            Text(time)
-                .font(.system(size: timeSize, weight: .semibold, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(.dozeTextPrimary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .contentTransition(.numericText())
-                .animation(reduceMotion ? .dozeReduced : .dozeSnappy, value: animationValue)
-
-            Text(subtitle)
-                .font(.subheadline)
-                .foregroundStyle(.dozeTextSecondary)
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// System sheet with a time wheel to pick a bedtime other than now.
-private struct BedTimeSheet: View {
-    let viewModel: WakeUpViewModel
-
-    @Environment(\.dismiss) private var dismiss
-
-    private var bedTimeBinding: Binding<Date> {
-        Binding(get: { viewModel.bedTime }, set: { viewModel.setBedTime($0) })
-    }
-
-    var body: some View {
-        VStack(spacing: DozeSpacing.l) {
-            HStack {
-                Button("Reset to now") {
-                    viewModel.resetToNow()
-                    dismiss()
-                }
-                .foregroundStyle(viewModel.followsCurrentTime ? .dozeTextTertiary : .dozeTextSecondary)
-                .disabled(viewModel.followsCurrentTime)
-
-                Spacer()
-
-                Button("Done") { dismiss() }
-                    .fontWeight(.semibold)
-                    .foregroundStyle(.dozeAccent)
-            }
-            .font(.body)
-            .frame(minHeight: 44)
-
-            Text("When will you fall asleep?")
-                .font(.headline)
-                .foregroundStyle(.dozeTextPrimary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            DatePicker("Bedtime", selection: bedTimeBinding, displayedComponents: .hourAndMinute)
-                .datePickerStyle(.wheel)
-                .labelsHidden()
-        }
-        .padding(.horizontal, DozeSpacing.screenMargin)
-        .padding(.top, DozeSpacing.l)
-        .presentationDetents([.medium])
-        .presentationBackground(.dozeBackground)
-        .presentationCornerRadius(DozeRadius.l)
+        .opacity(isVisible ? 1 : 0)
+        .disabled(!isVisible)
+        .accessibilityHidden(!isVisible)
+        .accessibilityLabel("Reset bedtime to now")
     }
 }
 

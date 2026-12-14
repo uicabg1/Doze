@@ -72,6 +72,9 @@ struct TabBarButton: View {
 
 struct MainTabView: View {
     @State private var selectedTab: Tabs = Tabs.fromLaunchArgument() ?? .wakeUp
+    /// Measured height of the custom bar. TabView pages don't inherit an outer
+    /// `safeAreaInset`, so each page reserves this space itself.
+    @State private var tabBarHeight: CGFloat = 0
     
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -85,13 +88,15 @@ struct MainTabView: View {
                     case .settings: SettingsView()
                     }
                 }
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    Color.clear.frame(height: tabBarHeight)
+                }
                 .tag(tab)
                 .toolbar(.hidden, for: .tabBar)
             }
         }
         .background { Color.dozeCanvas.ignoresSafeArea() }
-        // Inset (not overlay) so every screen's content stops above the bar.
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        .overlay(alignment: .bottom) {
             HStack {
                 ForEach(Tabs.allCases) { tab in
                     Button {
@@ -111,8 +116,19 @@ struct MainTabView: View {
                     .fill(Color.white.opacity(0.08))
                     .frame(height: 1.25)
             }
+            .background {
+                GeometryReader { proxy in
+                    Color.clear.preference(key: TabBarHeightKey.self, value: proxy.size.height)
+                }
+            }
         }
+        .onPreferenceChange(TabBarHeightKey.self) { tabBarHeight = $0 }
     }
+}
+
+private struct TabBarHeightKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
 #Preview {
