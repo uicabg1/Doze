@@ -19,6 +19,7 @@ struct NightAmbience: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.isPageVisible) private var isPageVisible
 
     var body: some View {
         GeometryReader { proxy in
@@ -42,7 +43,7 @@ struct NightAmbience: View {
     }
 
     private var isPaused: Bool {
-        reduceMotion || scenePhase != .active || frozenTime != nil
+        reduceMotion || scenePhase != .active || !isPageVisible || frozenTime != nil
     }
 
     /// A fixed moment: with Reduce Motion, or set from a debug launch argument for screenshots.
