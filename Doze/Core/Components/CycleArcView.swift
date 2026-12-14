@@ -260,7 +260,8 @@ private struct SkyWindow: View {
                         Gradient(colors: [.dozeGoldLight, .dozeGoldLight.opacity(0)]),
                         center: geometry.center,
                         startRadius: 0,
-                        endRadius: innerRadius
+                        // Stays close to the horizon instead of filling the dome.
+                        endRadius: innerRadius * CycleArcGeometry.dawnLightReach
                     )
                 )
             }
@@ -268,12 +269,13 @@ private struct SkyWindow: View {
             .allowsHitTesting(false)
         case .night:
             ZStack {
+                // Only the active cycles get a star: the sky above already has plenty.
                 ForEach(Array(geometry.nightStarPositions().enumerated()), id: \.offset) { index, point in
                     FourPointStar()
                         .fill(.dozeMoonGold)
-                        .frame(width: 9, height: 9)
+                        .frame(width: 7, height: 7)
                         .position(point)
-                        .opacity(index < cycles ? 0.9 : 0.12)
+                        .opacity(index < cycles ? 0.8 : 0)
                 }
             }
             .allowsHitTesting(false)

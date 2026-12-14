@@ -16,7 +16,10 @@ nonisolated struct CycleArcGeometry: Sendable {
     let radius: Double
 
     /// Faintest and brightest dawn light inside the arc (sky window variant).
-    static let dawnLightRange: ClosedRange<Double> = 0.06...0.24
+    /// Kept low so it never competes with the sun illustration above.
+    static let dawnLightRange: ClosedRange<Double> = 0.03...0.12
+    /// How far up the dome the dawn light reaches, as a fraction of the inner radius.
+    static let dawnLightReach = 0.7
 
     /// 0 with no cycles, 1 with `maxCycles`.
     func progress(for cycles: Int) -> Double {

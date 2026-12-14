@@ -66,7 +66,7 @@ struct CycleArcGeometryTests {
         let five = geometry.dawnLightOpacity(for: 5)
         let all = geometry.dawnLightOpacity(for: 7)
         #expect(none < five && five < all)
-        #expect(none >= 0.06 - 1e-12 && all <= 0.24 + 1e-12)
+        #expect(none >= 0.03 - 1e-12 && all <= 0.12 + 1e-12)
     }
 
     @Test("One night star per cycle, inside the arc and above the number")
