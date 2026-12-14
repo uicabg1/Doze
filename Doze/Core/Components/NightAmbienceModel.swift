@@ -38,8 +38,8 @@ nonisolated struct NightAmbienceModel: Sendable {
     }
 
     /// Stars never go fully out: night stars twinkle, dawn stars fade away.
-    static let starMinOpacity = 0.3
-    static let starMaxOpacity = 0.85
+    static let starMinOpacity = 0.38
+    static let starMaxOpacity = 0.93
     /// Space kept between a star and the moon medallion's edge.
     static let moonClearance = 12.0
 
@@ -55,19 +55,19 @@ nonisolated struct NightAmbienceModel: Sendable {
     static let shootingStarMaxAngle = 25.0
 
     /// Spread along the edges and the top, away from the moon, the title and the
-    /// Dynamic Island. None is bigger than the arc's 7 pt stars.
+    /// Dynamic Island. 5–8 pt: at most 1 pt over the arc's 7 pt stars (decision 11).
     let stars: [Star] = [
-        Star(x: 0.07, y: 0.07, size: 6, period: 7.2, phase: 0.00),
-        Star(x: 0.24, y: 0.13, size: 4, period: 8.4, phase: 0.35),
-        Star(x: 0.28, y: 0.04, size: 5, period: 6.4, phase: 0.70),
-        Star(x: 0.72, y: 0.10, size: 4, period: 8.8, phase: 0.15),
-        Star(x: 0.84, y: 0.04, size: 7, period: 7.6, phase: 0.55),
-        Star(x: 0.95, y: 0.17, size: 5, period: 6.9, phase: 0.90),
-        Star(x: 0.05, y: 0.33, size: 5, period: 8.1, phase: 0.25),
-        Star(x: 0.13, y: 0.57, size: 4, period: 6.6, phase: 0.62),
-        Star(x: 0.92, y: 0.44, size: 6, period: 7.3, phase: 0.80),
-        Star(x: 0.87, y: 0.71, size: 4, period: 8.6, phase: 0.45),
-        Star(x: 0.06, y: 0.83, size: 5, period: 7.0, phase: 0.10),
+        Star(x: 0.07, y: 0.07, size: 7, period: 7.2, phase: 0.00),
+        Star(x: 0.24, y: 0.13, size: 5, period: 8.4, phase: 0.35),
+        Star(x: 0.28, y: 0.04, size: 6, period: 6.4, phase: 0.70),
+        Star(x: 0.72, y: 0.10, size: 5, period: 8.8, phase: 0.15),
+        Star(x: 0.84, y: 0.04, size: 8, period: 7.6, phase: 0.55),
+        Star(x: 0.95, y: 0.17, size: 6, period: 6.9, phase: 0.90),
+        Star(x: 0.05, y: 0.33, size: 6, period: 8.1, phase: 0.25),
+        Star(x: 0.13, y: 0.57, size: 5, period: 6.6, phase: 0.62),
+        Star(x: 0.92, y: 0.44, size: 7, period: 7.3, phase: 0.80),
+        Star(x: 0.87, y: 0.71, size: 5, period: 8.6, phase: 0.45),
+        Star(x: 0.06, y: 0.83, size: 6, period: 7.0, phase: 0.10),
     ]
 
     private let lanes: [Lane] = [

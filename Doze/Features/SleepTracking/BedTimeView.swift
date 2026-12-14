@@ -77,11 +77,7 @@ struct BedTimeView: View {
             Spacer(minLength: 0)
 
             // What you set is the hero (the wake-up time); the answer sits right under it.
-            Text("WAKE UP AT")
-                .font(.caption.weight(.semibold))
-                .tracking(1.5)
-                .foregroundStyle(.dozeTextSecondary)
-                .accessibilityHidden(true)
+            HeroLabel("WAKE UP AT")
 
             let parts = viewModel.wakeUpTimeParts
             HeroTimeView(
@@ -148,8 +144,10 @@ private struct MoonIllustration: View {
     private static let widthFraction: CGFloat = 0.8
     /// How much of the medallion shows above the horizon.
     private static let visibleFraction: CGFloat = 0.78
-    /// The medallion fills this fraction of the source image's width.
-    private static let medallionInImage: CGFloat = 0.7625
+    /// The medallion's outer ring (radius 392 + half its 3 pt stroke, in a 1024 canvas)
+    /// spans this fraction of the source image's width. Measured from the SVG: a smaller
+    /// value lets the ring overflow the frame and get shaved off at the top and sides.
+    private static let medallionInImage: CGFloat = 787.0 / 1024
 
     static func visibleHeight(for diameter: CGFloat) -> CGFloat { diameter * visibleFraction }
 
@@ -166,7 +164,12 @@ private struct MoonIllustration: View {
                         .position(x: proxy.size.width / 2, y: proxy.size.width / 2)
                 }
             }
-            .clipped()
+            // Cut only at the horizon; the ring's antialiased edge stays whole elsewhere.
+            .mask(alignment: .top) {
+                Rectangle()
+                    .padding(.horizontal, -DozeSpacing.xs)
+                    .padding(.top, -DozeSpacing.xs)
+            }
             .containerRelativeFrame(.horizontal) { width, _ in
                 (width - 2 * DozeSpacing.screenMargin) * Self.widthFraction
             }

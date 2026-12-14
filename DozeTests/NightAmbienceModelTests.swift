@@ -32,7 +32,8 @@ struct NightAmbienceModelTests {
     func fewSmallStars() {
         #expect((10...12).contains(model.stars.count))
         for star in model.stars {
-            #expect(star.size >= 4 && star.size <= 7)
+            // Decision 11: one point bigger than at first, so they read on the dark sky.
+            #expect(star.size >= 5 && star.size <= 8)
             #expect(star.x >= 0 && star.x <= 1 && star.y >= 0 && star.y <= 1)
         }
     }
@@ -46,7 +47,8 @@ struct NightAmbienceModelTests {
                 #expect(opacity <= NightAmbienceModel.starMaxOpacity + 1e-9)
             }
         }
-        #expect(NightAmbienceModel.starMinOpacity > 0)
+        #expect(NightAmbienceModel.starMinOpacity == 0.38)
+        #expect(NightAmbienceModel.starMaxOpacity == 0.93)
     }
 
     @Test("Each star twinkles on its own slow period")

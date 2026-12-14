@@ -75,6 +75,8 @@ struct WakeUpView: View {
             // Reset line appears the block grows, so the time rises a little to make room.
             Spacer(minLength: 0)
 
+            HeroLabel("SET YOUR ALARM FOR")
+
             let parts = viewModel.wakeUpTimeParts
             HeroTimeView(
                 hour: parts.hour,
