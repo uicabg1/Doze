@@ -197,4 +197,54 @@ struct SleepLogStoreTests {
         #expect(records.first?.energyLevel == 4)
         #expect(records.first?.note == nil)
     }
+
+    // MARK: Import and delete all
+
+    func csvNight(wakeDay: Int, energy: EnergyLevel = .rested, note: String? = nil) -> SleepRecordCSV.Night {
+        SleepRecordCSV.Night(
+            bedTime: date(day: wakeDay - 1, hour: 23, minute: 30), wakeTime: date(day: wakeDay, hour: 6, minute: 45),
+            latencyMinutes: 20, energy: energy, note: note
+        )
+    }
+
+    @Test("Imported nights are saved as they came")
+    func importSavesNights() throws {
+        let summary = try store.importNights([csvNight(wakeDay: 12, note: "Slept fine"), csvNight(wakeDay: 13)])
+
+        #expect(summary == SleepLogStore.ImportSummary(imported: 2, alreadyHere: 0))
+        let night = try #require(try store.record(wokeUpOn: date(day: 12, hour: 9)))
+        #expect(night.bedTime == date(day: 11, hour: 23, minute: 30))
+        #expect(night.wakeTime == date(day: 12, hour: 6, minute: 45))
+        #expect(night.sleepLatencyMinutes == 20)
+        #expect(night.energyLevel == 4)
+        #expect(night.note == "Slept fine")
+    }
+
+    @Test("A day that already has a night keeps the one you have")
+    func importKeepsExistingDays() throws {
+        insertNight(wakeDay: 13, energy: 2)
+
+        let summary = try store.importNights([csvNight(wakeDay: 12), csvNight(wakeDay: 13, energy: .charged)])
+
+        #expect(summary == SleepLogStore.ImportSummary(imported: 1, alreadyHere: 1))
+        #expect(try allRecords().count == 2)
+        #expect(try store.record(wokeUpOn: date(day: 13, hour: 9))?.energyLevel == 2)
+    }
+
+    @Test("Two rows for the same day in one file count once")
+    func importSkipsRepeatedDaysInFile() throws {
+        let summary = try store.importNights([csvNight(wakeDay: 12), csvNight(wakeDay: 12, energy: .drained)])
+
+        #expect(summary == SleepLogStore.ImportSummary(imported: 1, alreadyHere: 1))
+        #expect(try allRecords().count == 1)
+    }
+
+    @Test("Delete all leaves no nights")
+    func deleteAllRemovesEverything() throws {
+        for day in [10, 12, 14] { insertNight(wakeDay: day) }
+
+        try store.deleteAll()
+
+        #expect(try allRecords().isEmpty)
+    }
 }
