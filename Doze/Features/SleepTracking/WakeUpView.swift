@@ -62,7 +62,7 @@ struct WakeUpView: View {
             .padding(.top, DozeSpacing.xs)
 
             Text("Estimated sleep · \(viewModel.estimatedSleepText)")
-                .font(.subheadline)
+                .font(.body)
                 .foregroundStyle(.dozeTextSecondary)
                 .padding(.top, DozeSpacing.s)
 
@@ -77,6 +77,7 @@ struct WakeUpView: View {
                 range: (viewModel.availableCycles.first ?? 0)...(viewModel.availableCycles.last ?? 7),
                 accessibilityHint: "wake up at \(viewModel.wakeUpTimeText)"
             )
+            .frame(maxWidth: 300)
         }
         .padding(.horizontal, DozeSpacing.screenMargin)
         .padding(.bottom, DozeSpacing.xl)
@@ -90,15 +91,15 @@ struct WakeUpView: View {
 
 // MARK: - Subviews
 
-/// The sun, zoomed in and cropped: the ray tips are trimmed at the top and only a thin
-/// strip of clouds stays under the sun, fading into the canvas.
+/// The sun with all its rays and a short band of clouds (as in the wireframe),
+/// slightly zoomed and fading into the canvas at the bottom.
 private struct SunIllustration: View {
     /// How much larger than the frame the image is drawn.
-    private let zoom: CGFloat = 1.5
+    private let zoom: CGFloat = 1.0
     /// Visible band of the source image, as fractions of its height
     /// (the sun's disc spans roughly 0.25–0.56 in the PNG).
-    private let cropTop: CGFloat = 0.14
-    private let cropBottom: CGFloat = 0.59
+    private let cropTop: CGFloat = 0.02
+    private let cropBottom: CGFloat = 0.75
 
     var body: some View {
         Color.clear

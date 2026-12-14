@@ -17,9 +17,9 @@ struct CycleArcView: View {
     var accessibilityHint: String = ""
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ScaledMetric(relativeTo: .largeTitle) private var numberSize: CGFloat = 44
+    @ScaledMetric(relativeTo: .largeTitle) private var numberSize: CGFloat = 52
 
-    private let lineWidth: CGFloat = 22
+    private let lineWidth: CGFloat = 28
     /// The knob sits inside the stroke, like the end of an Activity ring.
     private var knobSize: CGFloat { lineWidth - DozeSpacing.s }
 
@@ -58,7 +58,7 @@ struct CycleArcView: View {
                         .contentTransition(.numericText(value: Double(cycles)))
                         .animation(reduceMotion ? .dozeReduced : .dozeSnappy, value: cycles)
                     Text("CYCLES")
-                        .font(.caption.weight(.semibold))
+                        .font(.headline)
                         .tracking(1.5)
                         .foregroundStyle(.dozeTextSecondary)
                 }
