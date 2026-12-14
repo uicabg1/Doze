@@ -35,7 +35,7 @@ struct HeroTimeView: View {
                     .swipeSteps(stepLength: DozeSpacing.xxxl, onStep: onPeriodSwipe)
             }
         }
-        .font(.system(size: timeSize, weight: .semibold, design: .rounded))
+        .font(.system(size: timeSize, weight: .semibold))
         .monospacedDigit()
         .foregroundStyle(.dozeTextPrimary)
         .lineLimit(1)

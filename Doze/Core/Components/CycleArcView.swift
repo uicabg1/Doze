@@ -19,9 +19,12 @@ struct CycleArcView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .largeTitle) private var numberSize: CGFloat = 52
 
-    private let lineWidth: CGFloat = 28
-    /// The knob sits inside the stroke, like the end of an Activity ring.
-    private var knobSize: CGFloat { lineWidth - DozeSpacing.s }
+    private let lineWidth: CGFloat = 14
+    /// The needle crosses the stroke, sticking out 4 pt on each side.
+    private var needleLength: CGFloat { lineWidth + DozeSpacing.s }
+    /// Gap between the stroke and the engraved cycle marks.
+    private let tickGap: CGFloat = DozeSpacing.xs
+    private let tickLength: CGFloat = DozeSpacing.s
 
     private var progress: Double {
         Double(cycles) / Double(range.upperBound)
@@ -31,12 +34,15 @@ struct CycleArcView: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let inset = lineWidth / 2
+            // Leave room outside the stroke for the cycle marks.
+            let inset = lineWidth / 2 + tickGap + tickLength
             let arcRect = CGRect(origin: .zero, size: proxy.size).insetBy(dx: inset, dy: inset)
+            let center = CGPoint(x: arcRect.midX, y: arcRect.maxY)
+            let radius = min(arcRect.width / 2, arcRect.height)
 
             ZStack(alignment: .bottom) {
                 SemicircleArc()
-                    .stroke(.dozeGoldMuted.opacity(0.35), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                    .stroke(.dozeGoldMuted.opacity(0.35), style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt))
 
                 SemicircleArc()
                     .trim(from: 0, to: progress)
@@ -46,13 +52,13 @@ struct CycleArcView: View {
                             startPoint: .leading,
                             endPoint: .trailing
                         ),
-                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
+                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt)
                     )
                     .animation(motion, value: cycles)
 
                 VStack(spacing: 0) {
                     Text(cycles, format: .number)
-                        .font(.system(size: numberSize, weight: .bold, design: .rounded))
+                        .font(.system(size: numberSize, weight: .bold))
                         .monospacedDigit()
                         .foregroundStyle(.dozeAccent)
                         .contentTransition(.numericText(value: Double(cycles)))
@@ -65,14 +71,23 @@ struct CycleArcView: View {
             }
             .frame(width: arcRect.width, height: arcRect.height)
             .position(x: arcRect.midX, y: arcRect.midY)
+            .background {
+                ArcTicks(
+                    count: range.upperBound,
+                    center: center,
+                    innerRadius: radius + lineWidth / 2 + tickGap,
+                    length: tickLength
+                )
+                .stroke(.dozeGoldMuted, lineWidth: 1)
+            }
             .overlay {
-                ArcKnob(size: knobSize, radius: min(arcRect.width / 2, arcRect.height), center: CGPoint(x: arcRect.midX, y: arcRect.maxY))
-                    // Rotating around the arc's center keeps the knob on the arc while it animates.
-                    .rotationEffect(.degrees(180 * progress), anchor: UnitPoint(x: arcRect.midX / proxy.size.width, y: arcRect.maxY / proxy.size.height))
+                ArcNeedle(length: needleLength, radius: radius, center: center)
+                    // Rotating around the arc's center keeps the needle on the arc while it animates.
+                    .rotationEffect(.degrees(180 * progress), anchor: UnitPoint(x: center.x / proxy.size.width, y: center.y / proxy.size.height))
                     .animation(motion, value: cycles)
             }
             .contentShape(Rectangle())
-            .gesture(dragGesture(center: CGPoint(x: arcRect.midX, y: arcRect.maxY)))
+            .gesture(dragGesture(center: center))
         }
         .aspectRatio(2, contentMode: .fit)
         .sensoryFeedback(.selection, trigger: cycles)
@@ -104,17 +119,41 @@ struct CycleArcView: View {
     }
 }
 
-/// Flat knob drawn at the arc's left end; the parent rotates it into place.
-private struct ArcKnob: View {
-    let size: CGFloat
+/// Straight needle across the stroke, drawn at the arc's left end; the parent rotates it into place.
+private struct ArcNeedle: View {
+    let length: CGFloat
     let radius: CGFloat
     let center: CGPoint
 
     var body: some View {
-        Circle()
+        Rectangle()
             .fill(.dozeTextPrimary)
-            .frame(width: size, height: size)
+            .frame(width: length, height: 2)
             .position(x: center.x - radius, y: center.y)
+    }
+}
+
+/// Engraved radial marks just outside the arc, one per cycle from 0 to `count`.
+private struct ArcTicks: Shape {
+    let count: Int
+    let center: CGPoint
+    let innerRadius: CGFloat
+    let length: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        guard count > 0 else { return path }
+        for index in 0...count {
+            // From the left end (180°) over the top to the right end (0°).
+            let angle = Double.pi * (1 - Double(index) / Double(count))
+            let direction = CGPoint(x: cos(angle), y: -sin(angle))
+            path.move(to: CGPoint(x: center.x + direction.x * innerRadius, y: center.y + direction.y * innerRadius))
+            path.addLine(to: CGPoint(
+                x: center.x + direction.x * (innerRadius + length),
+                y: center.y + direction.y * (innerRadius + length)
+            ))
+        }
+        return path
     }
 }
 
