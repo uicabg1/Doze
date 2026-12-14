@@ -83,7 +83,7 @@ struct MainTabView: View {
                     switch tab {
                     case .wakeUp: WakeUpView()
                     case .bedTime: BedTimeView()
-                    case .logs: LogsView()
+                    case .logs: LogsView(onRateEnergy: { selectedTab = .energyRegister })
                     case .energyRegister: EnergyRegisterView()
                     case .settings: SettingsView()
                     }

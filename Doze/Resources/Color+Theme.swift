@@ -77,4 +77,18 @@ extension ShapeStyle where Self == Color {
 
     /// Text and icons on top of gold (#1E1E1E)
     static var dozeOnAccent: Color { Color(red: 30/255, green: 30/255, blue: 30/255) }
+
+    // MARK: Semantic (states only, never a second accent)
+
+    /// High energy, record saved (#76C788)
+    static var dozeSuccess: Color { Color(red: 118/255, green: 199/255, blue: 136/255) }
+
+    /// Little sleep (#F4A34B)
+    static var dozeWarning: Color { Color(red: 244/255, green: 163/255, blue: 75/255) }
+
+    /// Validation errors and destructive actions (#EA6A64)
+    static var dozeError: Color { Color(red: 234/255, green: 106/255, blue: 100/255) }
+
+    /// "Night" data in charts, sparingly (#7EA9D5)
+    static var dozeNight: Color { Color(red: 126/255, green: 169/255, blue: 213/255) }
 }

@@ -24,6 +24,59 @@ struct SleepLogStore {
         return try context.fetch(descriptor).first
     }
 
+    /// The nights you woke up from the day of `start` through the day of `end`, oldest first.
+    func records(wokeUpFrom start: Date, through end: Date) throws -> [SleepRecord] {
+        let lower = calendar.startOfDay(for: start)
+        guard let upper = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: end)) else { return [] }
+        let descriptor = FetchDescriptor<SleepRecord>(
+            predicate: #Predicate { $0.wakeTime >= lower && $0.wakeTime < upper },
+            sortBy: [SortDescriptor(\.wakeTime)]
+        )
+        return try context.fetch(descriptor)
+    }
+
+    /// Every night, newest first.
+    func allRecords() throws -> [SleepRecord] {
+        try context.fetch(FetchDescriptor<SleepRecord>(sortBy: [SortDescriptor(\.wakeTime, order: .reverse)]))
+    }
+
+    func delete(_ record: SleepRecord) throws {
+        context.delete(record)
+        try context.save()
+    }
+
+    /// Saves a night edited or added by hand: changes `record` if given, or creates a new one.
+    @discardableResult
+    func saveNight(
+        replacing record: SleepRecord?,
+        bedTime: Date,
+        wakeTime: Date,
+        latencyMinutes: Int,
+        energy: EnergyLevel,
+        note: String?
+    ) throws -> SleepRecord {
+        let night: SleepRecord
+        if let record {
+            record.bedTime = bedTime
+            record.wakeTime = wakeTime
+            record.sleepLatencyMinutes = latencyMinutes
+            record.energyLevel = energy.rawValue
+            record.note = Self.clean(note)
+            night = record
+        } else {
+            night = SleepRecord(
+                bedTime: bedTime,
+                wakeTime: wakeTime,
+                energyLevel: energy.rawValue,
+                note: Self.clean(note),
+                sleepLatencyMinutes: latencyMinutes
+            )
+            context.insert(night)
+        }
+        try context.save()
+        return night
+    }
+
     /// Saves how you felt after the night that ended at `wakeTime`. Updates that day's record
     /// if there is one (keeping the latency it was made with), or creates it.
     @discardableResult
@@ -34,8 +87,7 @@ struct SleepLogStore {
         wakeTime: Date,
         latencyMinutes: Int
     ) throws -> SleepRecord {
-        let trimmed = note?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let cleanNote = (trimmed?.isEmpty ?? true) ? nil : trimmed
+        let cleanNote = Self.clean(note)
 
         let record: SleepRecord
         if let existing = try self.record(wokeUpOn: wakeTime) {
@@ -56,5 +108,11 @@ struct SleepLogStore {
         }
         try context.save()
         return record
+    }
+
+    /// A note without spaces around it; blank becomes no note.
+    private static func clean(_ note: String?) -> String? {
+        let trimmed = note?.trimmingCharacters(in: .whitespacesAndNewlines)
+        return (trimmed?.isEmpty ?? true) ? nil : trimmed
     }
 }

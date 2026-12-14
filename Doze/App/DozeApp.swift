@@ -14,10 +14,21 @@ struct DozeApp: App {
         let schema = Schema([
             SleepRecord.self,
         ])
-        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
+        #if DEBUG
+        // `-sampleNights full|partial|empty` uses an in-memory store with a realistic week, for screenshots.
+        let sample = UserDefaults.standard.string(forKey: "sampleNights").flatMap(SampleNights.init(rawValue:))
+        let usesSample = sample != nil
+        #else
+        let usesSample = false
+        #endif
+        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: usesSample)
 
         do {
-            return try ModelContainer(for: schema, configurations: [modelConfiguration])
+            let container = try ModelContainer(for: schema, configurations: [modelConfiguration])
+            #if DEBUG
+            sample?.insert(into: container.mainContext)
+            #endif
+            return container
         } catch {
             fatalError("Could not create ModelContainer: \(error)")
         }
