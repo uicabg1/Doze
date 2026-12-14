@@ -53,7 +53,8 @@ struct WakeUpView: View {
             SunIllustration()
                 .padding(.top, DozeSpacing.l)
 
-            // Free space goes above the time, so the time block sits just over the arc.
+            // Equal spacers keep the time block centered between sun and arc. When the
+            // Reset line appears the block grows, so the time rises a little to make room.
             Spacer(minLength: 0)
 
             let parts = viewModel.wakeUpTimeParts
@@ -81,13 +82,14 @@ struct WakeUpView: View {
                 .transition(.opacity)
             }
 
+            Spacer(minLength: DozeSpacing.xl)
+
             CycleArcView(
                 cycles: Binding(get: { viewModel.selectedCycles }, set: { viewModel.select(cycles: $0) }),
                 range: (viewModel.availableCycles.first ?? 0)...(viewModel.availableCycles.last ?? 7),
                 accessibilityHint: "wake up at \(viewModel.wakeUpTimeText)"
             )
             .frame(maxWidth: 300)
-            .padding(.top, DozeSpacing.xl)
         }
         .animation(reduceMotion ? .dozeReduced : .dozeSmooth, value: viewModel.followsCurrentTime)
         .padding(.horizontal, DozeSpacing.screenMargin)
