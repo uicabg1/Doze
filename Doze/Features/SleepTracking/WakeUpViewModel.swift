@@ -106,15 +106,20 @@ final class WakeUpViewModel {
     }
 
     /// Moves the bedtime (hidden gesture: swiping the hero time's hour, minutes or AM/PM).
-    /// The result stays within [now − 1 h, now + 23 h), so the time of day always matches
-    /// what the user sees and never lands in a past night.
     func shiftBedTime(byMinutes minutes: Int, now: Date = .now) {
+        setBedTime(bedTime.addingTimeInterval(TimeInterval(minutes * 60)), now: now)
+    }
+
+    /// Sets the bedtime (hidden gesture: tapping the hero time opens a picker).
+    /// The result is moved by whole days into [now − 1 h, now + 23 h), so the time of day
+    /// always matches what the user picked and never lands in a past night.
+    func setBedTime(_ date: Date, now: Date = .now) {
         let day: TimeInterval = 24 * 60 * 60
         let lowerBound = now.addingTimeInterval(-60 * 60)
-        var shifted = bedTime.addingTimeInterval(TimeInterval(minutes * 60))
-        while shifted < lowerBound { shifted += day }
-        while shifted >= lowerBound + day { shifted -= day }
-        bedTime = shifted
+        var normalized = date
+        while normalized < lowerBound { normalized += day }
+        while normalized >= lowerBound + day { normalized -= day }
+        bedTime = normalized
         followsCurrentTime = false
     }
 

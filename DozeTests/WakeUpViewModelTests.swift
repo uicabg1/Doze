@@ -196,4 +196,28 @@ struct WakeUpViewModelTests {
         viewModel.shiftBedTime(byMinutes: 105, now: now)
         #expect(normalized(viewModel.bedTimeText) == "10:45 PM")
     }
+
+    // MARK: Hidden bedtime picker (tapping the hero time)
+
+    @Test("Picking a bedtime stops following now")
+    func setBedTime() {
+        let now = date(hour: 21, minute: 0)
+        let viewModel = makeViewModel(now: now)
+
+        viewModel.setBedTime(date(hour: 22, minute: 45), now: now)
+
+        #expect(!viewModel.followsCurrentTime)
+        #expect(viewModel.bedTime == date(hour: 22, minute: 45))
+    }
+
+    @Test("A picked time after midnight means the coming night")
+    func setBedTimeAfterMidnight() {
+        let now = date(hour: 23, minute: 0)
+        let viewModel = makeViewModel(now: now)
+
+        // The wheel keeps today's date, so 00:30 arrives in the past.
+        viewModel.setBedTime(date(hour: 0, minute: 30), now: now)
+
+        #expect(viewModel.bedTime == date(hour: 0, minute: 30, day: 13))
+    }
 }

@@ -5,8 +5,8 @@
 
 import SwiftUI
 
-/// The screen's hero time. Each part can be swiped up or down (a hidden shortcut):
-/// the hour and minutes step, AM/PM flips. Swipes report signed steps; up is positive.
+/// The screen's hero time. Hidden shortcuts: each part can be swiped up or down (the hour
+/// and minutes step, AM/PM flips; up is positive), and tapping the time calls `onTap`.
 struct HeroTimeView: View {
     let hour: String
     let minute: String
@@ -16,6 +16,8 @@ struct HeroTimeView: View {
     var onHourSwipe: (Int) -> Void = { _ in }
     var onMinuteSwipe: (Int) -> Void = { _ in }
     var onPeriodSwipe: (Int) -> Void = { _ in }
+    /// Tapping the time (hidden shortcut), e.g. to open a picker.
+    var onTap: () -> Void = {}
 
     @ScaledMetric(relativeTo: .largeTitle) private var timeSize: CGFloat = 64
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -40,10 +42,13 @@ struct HeroTimeView: View {
         .minimumScaleFactor(0.5)
         .contentTransition(.numericText())
         .animation(reduceMotion ? .dozeReduced : .dozeSnappy, value: "\(hour):\(minute)\(period ?? "")")
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onTap)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Wake-up time")
         .accessibilityValue(accessibilityTime)
-        .accessibilityHint("Swipe up or down to change the bedtime by 5 minutes")
+        .accessibilityHint("Double-tap to pick a bedtime. Swipe up or down to change it by 5 minutes")
+        .accessibilityAction(.default, onTap)
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: onMinuteSwipe(1)
