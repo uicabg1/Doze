@@ -29,6 +29,8 @@ struct EnergyBattery: View {
     /// Space between the outline and the cells, and between cells.
     var inset: CGFloat = DozeSpacing.s
     var gap: CGFloat = DozeSpacing.xs
+    /// Outer corner radius; the cells follow it concentrically.
+    var cornerRadius: CGFloat = DozeRadius.s
 
     /// Length of the cap along the battery's axis, for laying out things that line up with the cells.
     static func capLength(lineWidth: CGFloat = 1.8) -> CGFloat { lineWidth * 2.5 }
@@ -50,7 +52,7 @@ struct EnergyBattery: View {
             ? AnyLayout(HStackLayout(spacing: gap))
             : AnyLayout(VStackLayout(spacing: gap))
         // Concentric corners: inner radius = outer radius − inset (never below 2).
-        let cellRadius = max(2, DozeRadius.s - inset)
+        let cellRadius = max(1, cornerRadius - inset)
 
         return cellLayout {
             ForEach(cellOrder, id: \.self) { index in
@@ -60,7 +62,7 @@ struct EnergyBattery: View {
         }
         .padding(inset)
         .overlay {
-            RoundedRectangle(cornerRadius: DozeRadius.s, style: .continuous)
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                 .strokeBorder(outline, lineWidth: lineWidth)
         }
     }

@@ -24,6 +24,8 @@ enum DozeSpacing {
 
 /// Continuous corner radii.
 enum DozeRadius {
+    /// Mini pieces under 24 pt tall (the row battery in Logs).
+    static let xs: CGFloat = 4
     static let s: CGFloat = 10
     static let m: CGFloat = 16
     static let l: CGFloat = 24
