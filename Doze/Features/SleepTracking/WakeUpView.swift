@@ -59,7 +59,7 @@ struct WakeUpView: View {
                 onMinuteSwipe: { shift(by: $0 * 5) },
                 onPeriodSwipe: { shift(by: $0 * 12 * 60) }
             )
-            .padding(.top, DozeSpacing.l)
+            .padding(.top, DozeSpacing.xs)
 
             Text("Estimated sleep · \(viewModel.estimatedSleepText)")
                 .font(.subheadline)
@@ -90,21 +90,33 @@ struct WakeUpView: View {
 
 // MARK: - Subviews
 
-/// The sun cropped to a wide frame so the sun leads and only a strip of clouds shows,
-/// fading into the canvas at the bottom.
+/// The sun, zoomed in and cropped: the ray tips are trimmed at the top and only a thin
+/// strip of clouds stays under the sun, fading into the canvas.
 private struct SunIllustration: View {
+    /// How much larger than the frame the image is drawn.
+    private let zoom: CGFloat = 1.5
+    /// Visible band of the source image, as fractions of its height
+    /// (the sun's disc spans roughly 0.25–0.56 in the PNG).
+    private let cropTop: CGFloat = 0.14
+    private let cropBottom: CGFloat = 0.59
+
     var body: some View {
         Color.clear
-            .aspectRatio(1.6, contentMode: .fit)
-            .overlay(alignment: .top) {
-                Image("doze_sun_clouds_transparent")
-                    .resizable()
-                    .scaledToFit()
+            .aspectRatio(1 / ((cropBottom - cropTop) * zoom), contentMode: .fit)
+            .overlay {
+                GeometryReader { proxy in
+                    let side = proxy.size.width * zoom
+                    Image("doze_sun_clouds_transparent")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: side, height: side)
+                        .position(x: proxy.size.width / 2, y: side / 2 - cropTop * side)
+                }
             }
             .clipped()
             .mask {
                 LinearGradient(
-                    stops: [.init(color: .black, location: 0.7), .init(color: .clear, location: 1)],
+                    stops: [.init(color: .black, location: 0.8), .init(color: .clear, location: 1)],
                     startPoint: .top,
                     endPoint: .bottom
                 )
