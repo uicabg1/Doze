@@ -11,13 +11,7 @@ import Observation
 @Observable
 @MainActor
 final class WakeUpViewModel {
-    /// The hero time split so each part can be swiped on its own.
-    struct TimeParts: Equatable {
-        let hour: String
-        let minute: String
-        /// AM/PM symbol, or `nil` in 24-hour locales.
-        let period: String?
-    }
+    typealias TimeParts = ClockFormatter.TimeParts
 
     /// Cycle counts the user can pick, in ascending order.
     let availableCycles = Array(0...7)
@@ -29,10 +23,7 @@ final class WakeUpViewModel {
     private(set) var followsCurrentTime = true
 
     @ObservationIgnored private let calculator = SleepCalculator()
-    @ObservationIgnored private let timeFormat: Date.FormatStyle
-    @ObservationIgnored private let hourFormatter: DateFormatter
-    @ObservationIgnored private let minuteFormatter: DateFormatter
-    @ObservationIgnored private let periodFormatter: DateFormatter?
+    @ObservationIgnored private let clock: ClockFormatter
 
     init(
         now: Date = .now,
@@ -42,24 +33,7 @@ final class WakeUpViewModel {
     ) {
         self.bedTime = now
         self.latencyMinutes = latencyMinutes
-
-        var format = Date.FormatStyle(date: .omitted, time: .shortened)
-        format.locale = locale
-        format.timeZone = timeZone
-        self.timeFormat = format
-
-        // "j" resolves to the locale's preferred hour format; it contains "a" in 12-hour locales.
-        let usesTwelveHours = DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: locale)?.contains("a") ?? false
-        func formatter(_ pattern: String) -> DateFormatter {
-            let formatter = DateFormatter()
-            formatter.locale = locale
-            formatter.timeZone = timeZone
-            formatter.dateFormat = pattern
-            return formatter
-        }
-        self.hourFormatter = formatter(usesTwelveHours ? "h" : "HH")
-        self.minuteFormatter = formatter("mm")
-        self.periodFormatter = usesTwelveHours ? formatter("a") : nil
+        self.clock = ClockFormatter(locale: locale, timeZone: timeZone)
     }
 
     // MARK: Derived values
@@ -68,28 +42,15 @@ final class WakeUpViewModel {
         calculator.wakeUpTime(from: bedTime, cycles: selectedCycles, latencyMinutes: latencyMinutes)
     }
 
-    var wakeUpTimeText: String { wakeUpTime.formatted(timeFormat) }
+    var wakeUpTimeText: String { clock.text(wakeUpTime) }
 
-    var wakeUpTimeParts: TimeParts {
-        TimeParts(
-            hour: hourFormatter.string(from: wakeUpTime),
-            minute: minuteFormatter.string(from: wakeUpTime),
-            period: periodFormatter?.string(from: wakeUpTime)
-        )
-    }
+    var wakeUpTimeParts: TimeParts { clock.parts(wakeUpTime) }
 
-    var bedTimeText: String { followsCurrentTime ? "Now" : bedTime.formatted(timeFormat) }
+    var bedTimeText: String { followsCurrentTime ? "Now" : clock.text(bedTime) }
 
     /// Sleep time for the selected cycles, without latency, e.g. "7 h 30 min".
     var estimatedSleepText: String {
-        let totalMinutes = selectedCycles * calculator.dreamCycleMinutes
-        let hours = totalMinutes / 60
-        let minutes = totalMinutes % 60
-        switch (hours, minutes) {
-        case (0, _): return "\(minutes) min"
-        case (_, 0): return "\(hours) h"
-        default: return "\(hours) h \(minutes) min"
-        }
+        ClockFormatter.duration(minutes: selectedCycles * calculator.dreamCycleMinutes)
     }
 
     /// Fill of the cycle arc, from 0 to 1.

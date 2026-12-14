@@ -33,7 +33,14 @@ struct WakeUpView: View {
         }
         .sensoryFeedback(.selection, trigger: swipeSteps)
         .sheet(isPresented: $isPickingBedTime) {
-            BedTimeSheet(viewModel: viewModel)
+            TimeWheelSheet(
+                title: "When will you fall asleep?",
+                label: "Bedtime",
+                selection: Binding(get: { viewModel.bedTime }, set: { viewModel.setBedTime($0) }),
+                secondaryAction: .init(title: "Reset to now", isEnabled: !viewModel.followsCurrentTime) {
+                    viewModel.resetToNow()
+                }
+            )
         }
         .task(id: viewModel.followsCurrentTime) {
             // While the bedtime is "now", keep the result in step with the clock.
@@ -66,7 +73,9 @@ struct WakeUpView: View {
 
             // Equal spacers keep the time block centered between sun and arc. When the
             // Reset line appears the block grows, so the time rises a little to make room.
-            Spacer(minLength: 0)
+            Spacer(minLength: DozeSpacing.l)
+
+            HeroLabel("SET YOUR ALARM FOR")
 
             let parts = viewModel.wakeUpTimeParts
             HeroTimeView(
@@ -90,10 +99,14 @@ struct WakeUpView: View {
                 ResetToNowButton(bedTime: viewModel.bedTimeText) {
                     withAnimation(reduceMotion ? .dozeReduced : .dozeSmooth) { viewModel.resetToNow() }
                 }
+                // Count only the visible text in the layout, so the block stays optically
+                // centered; the 44 pt touch area still overflows into the spacers.
+                .padding(.vertical, -DozeSpacing.m)
+                .padding(.top, DozeSpacing.s)
                 .transition(.opacity)
             }
 
-            Spacer(minLength: DozeSpacing.xl)
+            Spacer(minLength: DozeSpacing.l)
 
             CycleArcView(
                 cycles: Binding(get: { viewModel.selectedCycles }, set: { viewModel.select(cycles: $0) }),
@@ -178,51 +191,6 @@ private struct ResetToNowButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Reset bedtime to now")
-    }
-}
-
-/// Hidden bedtime picker, opened by tapping the hero time.
-private struct BedTimeSheet: View {
-    let viewModel: WakeUpViewModel
-
-    @Environment(\.dismiss) private var dismiss
-
-    private var bedTimeBinding: Binding<Date> {
-        Binding(get: { viewModel.bedTime }, set: { viewModel.setBedTime($0) })
-    }
-
-    var body: some View {
-        VStack(spacing: DozeSpacing.l) {
-            HStack {
-                Button("Reset to now") {
-                    viewModel.resetToNow()
-                    dismiss()
-                }
-                .foregroundStyle(viewModel.followsCurrentTime ? .dozeTextTertiary : .dozeTextSecondary)
-                .disabled(viewModel.followsCurrentTime)
-
-                Spacer()
-
-                Button("Done") { dismiss() }
-                    .fontWeight(.semibold)
-                    .foregroundStyle(.dozeAccent)
-            }
-            .frame(minHeight: 44)
-
-            Text("When will you fall asleep?")
-                .font(.headline)
-                .foregroundStyle(.dozeTextPrimary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            DatePicker("Bedtime", selection: bedTimeBinding, displayedComponents: .hourAndMinute)
-                .datePickerStyle(.wheel)
-                .labelsHidden()
-        }
-        .padding(.horizontal, DozeSpacing.screenMargin)
-        .padding(.top, DozeSpacing.l)
-        .presentationDetents([.medium])
-        .presentationBackground(.dozeBackground)
-        .presentationCornerRadius(DozeRadius.l)
     }
 }
 
