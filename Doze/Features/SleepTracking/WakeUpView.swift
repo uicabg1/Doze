@@ -33,7 +33,14 @@ struct WakeUpView: View {
         }
         .sensoryFeedback(.selection, trigger: swipeSteps)
         .sheet(isPresented: $isPickingBedTime) {
-            BedTimeSheet(viewModel: viewModel)
+            TimeWheelSheet(
+                title: "When will you fall asleep?",
+                label: "Bedtime",
+                selection: Binding(get: { viewModel.bedTime }, set: { viewModel.setBedTime($0) }),
+                secondaryAction: .init(title: "Reset to now", isEnabled: !viewModel.followsCurrentTime) {
+                    viewModel.resetToNow()
+                }
+            )
         }
         .task(id: viewModel.followsCurrentTime) {
             // While the bedtime is "now", keep the result in step with the clock.
@@ -178,51 +185,6 @@ private struct ResetToNowButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Reset bedtime to now")
-    }
-}
-
-/// Hidden bedtime picker, opened by tapping the hero time.
-private struct BedTimeSheet: View {
-    let viewModel: WakeUpViewModel
-
-    @Environment(\.dismiss) private var dismiss
-
-    private var bedTimeBinding: Binding<Date> {
-        Binding(get: { viewModel.bedTime }, set: { viewModel.setBedTime($0) })
-    }
-
-    var body: some View {
-        VStack(spacing: DozeSpacing.l) {
-            HStack {
-                Button("Reset to now") {
-                    viewModel.resetToNow()
-                    dismiss()
-                }
-                .foregroundStyle(viewModel.followsCurrentTime ? .dozeTextTertiary : .dozeTextSecondary)
-                .disabled(viewModel.followsCurrentTime)
-
-                Spacer()
-
-                Button("Done") { dismiss() }
-                    .fontWeight(.semibold)
-                    .foregroundStyle(.dozeAccent)
-            }
-            .frame(minHeight: 44)
-
-            Text("When will you fall asleep?")
-                .font(.headline)
-                .foregroundStyle(.dozeTextPrimary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            DatePicker("Bedtime", selection: bedTimeBinding, displayedComponents: .hourAndMinute)
-                .datePickerStyle(.wheel)
-                .labelsHidden()
-        }
-        .padding(.horizontal, DozeSpacing.screenMargin)
-        .padding(.top, DozeSpacing.l)
-        .presentationDetents([.medium])
-        .presentationBackground(.dozeBackground)
-        .presentationCornerRadius(DozeRadius.l)
     }
 }
 

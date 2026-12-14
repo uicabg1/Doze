@@ -13,6 +13,10 @@ struct HeroTimeView: View {
     let period: String?
     /// Full time for VoiceOver, e.g. "6:45 AM".
     let accessibilityTime: String
+    /// What the time is, for VoiceOver.
+    var accessibilityName = "Wake-up time"
+    /// What the hidden shortcuts do, for VoiceOver.
+    var accessibilityHintText = "Double-tap to pick a bedtime. Swipe up or down to change it by 5 minutes"
     var onHourSwipe: (Int) -> Void = { _ in }
     var onMinuteSwipe: (Int) -> Void = { _ in }
     var onPeriodSwipe: (Int) -> Void = { _ in }
@@ -45,9 +49,9 @@ struct HeroTimeView: View {
         .contentShape(Rectangle())
         .onTapGesture(perform: onTap)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Wake-up time")
+        .accessibilityLabel(accessibilityName)
         .accessibilityValue(accessibilityTime)
-        .accessibilityHint("Double-tap to pick a bedtime. Swipe up or down to change it by 5 minutes")
+        .accessibilityHint(accessibilityHintText)
         .accessibilityAction(.default, onTap)
         .accessibilityAdjustableAction { direction in
             switch direction {
