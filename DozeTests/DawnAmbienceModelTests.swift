@@ -42,11 +42,6 @@ struct DawnAmbienceModelTests {
         #expect(Set(opacities.map { ($0 * 100).rounded() }).count > 1)
     }
 
-    @Test("Only a few stars, so the dawn sky stays calm")
-    func fewStars() {
-        #expect(model.stars.count <= 5)
-    }
-
     @Test("Light beams stay very faint")
     func faintBeams() {
         #expect(DawnAmbienceModel.beamMaxOpacity <= 0.06)

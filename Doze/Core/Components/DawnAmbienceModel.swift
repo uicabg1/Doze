@@ -53,13 +53,16 @@ nonisolated struct DawnAmbienceModel: Sendable {
     /// Faint enough that the beams never add glare to the amber sky.
     static let beamMaxOpacity = 0.06
 
-    /// Just a few, near the edges, leaving the title area clear.
     let stars: [Star] = [
-        Star(x: 0.08, y: 0.06, size: 7, period: 7.0, phase: 0.00),
-        Star(x: 0.20, y: 0.18, size: 5, period: 8.5, phase: 0.35),
-        Star(x: 0.78, y: 0.05, size: 6, period: 7.6, phase: 0.55),
-        Star(x: 0.91, y: 0.16, size: 5, period: 6.5, phase: 0.62),
-        Star(x: 0.74, y: 0.24, size: 4, period: 8.1, phase: 0.25),
+        Star(x: 0.08, y: 0.05, size: 7, period: 7.0, phase: 0.00),
+        Star(x: 0.21, y: 0.15, size: 5, period: 8.5, phase: 0.35),
+        Star(x: 0.33, y: 0.03, size: 6, period: 6.2, phase: 0.70),
+        Star(x: 0.46, y: 0.20, size: 4, period: 9.0, phase: 0.15),
+        Star(x: 0.58, y: 0.07, size: 8, period: 7.6, phase: 0.55),
+        Star(x: 0.70, y: 0.17, size: 5, period: 6.8, phase: 0.90),
+        Star(x: 0.82, y: 0.04, size: 6, period: 8.1, phase: 0.25),
+        Star(x: 0.93, y: 0.13, size: 4, period: 6.5, phase: 0.62),
+        Star(x: 0.14, y: 0.23, size: 4, period: 7.9, phase: 0.80),
     ]
 
     let streaks: [Streak] = [
