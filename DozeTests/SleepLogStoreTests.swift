@@ -128,4 +128,73 @@ struct SleepLogStoreTests {
         )
         #expect(saved.note == "Vivid dreams")
     }
+
+    // MARK: Logs
+
+    func insertNight(wakeDay: Int, energy: Int = 3) {
+        container.mainContext.insert(SleepRecord(
+            bedTime: date(day: wakeDay - 1, hour: 23), wakeTime: date(day: wakeDay, hour: 7),
+            energyLevel: energy, sleepLatencyMinutes: 15
+        ))
+    }
+
+    @Test("The nights in a range are those you woke up in it, oldest first")
+    func recordsInRange() throws {
+        for day in [6, 8, 11, 14, 15] { insertNight(wakeDay: day) }
+
+        let nights = try store.records(wokeUpFrom: date(day: 8, hour: 12), through: date(day: 14, hour: 3))
+
+        #expect(nights.map(\.wakeTime) == [8, 11, 14].map { date(day: $0, hour: 7) })
+    }
+
+    @Test("The whole history is newest first")
+    func allRecordsNewestFirst() throws {
+        for day in [11, 14, 8] { insertNight(wakeDay: day) }
+
+        #expect(try store.allRecords().map(\.wakeTime) == [14, 11, 8].map { date(day: $0, hour: 7) })
+    }
+
+    @Test("Deleting a night removes it")
+    func deleteRemovesNight() throws {
+        insertNight(wakeDay: 14)
+        let night = try #require(try store.record(wokeUpOn: date(day: 14, hour: 9)))
+
+        try store.delete(night)
+
+        #expect(try allRecords().isEmpty)
+    }
+
+    @Test("Saving a night with no record creates one with its latency")
+    func saveNightCreates() throws {
+        let saved = try store.saveNight(
+            replacing: nil,
+            bedTime: date(day: 10, hour: 23, minute: 40), wakeTime: date(day: 11, hour: 6, minute: 50),
+            latencyMinutes: 20, energy: .groggy, note: " Late dinner "
+        )
+
+        #expect(try allRecords().count == 1)
+        #expect(saved.sleepLatencyMinutes == 20)
+        #expect(saved.energyLevel == 2)
+        #expect(saved.note == "Late dinner")
+    }
+
+    @Test("Saving an edited night changes that record, latency included")
+    func saveNightUpdates() throws {
+        insertNight(wakeDay: 14, energy: 2)
+        let night = try #require(try store.record(wokeUpOn: date(day: 14, hour: 9)))
+
+        try store.saveNight(
+            replacing: night,
+            bedTime: date(day: 13, hour: 22, minute: 30), wakeTime: date(day: 14, hour: 6, minute: 15),
+            latencyMinutes: 30, energy: .rested, note: ""
+        )
+
+        let records = try allRecords()
+        #expect(records.count == 1)
+        #expect(records.first?.bedTime == date(day: 13, hour: 22, minute: 30))
+        #expect(records.first?.wakeTime == date(day: 14, hour: 6, minute: 15))
+        #expect(records.first?.sleepLatencyMinutes == 30)
+        #expect(records.first?.energyLevel == 4)
+        #expect(records.first?.note == nil)
+    }
 }
