@@ -36,6 +36,19 @@ struct TabsTests {
         #expect(from.restingOffset(selected: to) < 0)
     }
 
+    @Test("Wake-up and Bedtime crossfade in place, so their shared arc transforms instead of doubling")
+    func cycleScreensCrossfadeInPlace() {
+        #expect(Tabs.bedTime.restingOffset(selected: .wakeUp) == 0)
+        #expect(Tabs.wakeUp.restingOffset(selected: .bedTime) == 0)
+    }
+
+    @Test("Coming from another tab, the cycle screens still shift")
+    func cycleScreensShiftFromOtherTabs() {
+        #expect(Tabs.bedTime.restingOffset(selected: .logs) == -Tabs.pageShift)
+        #expect(Tabs.wakeUp.restingOffset(selected: .settings) == -Tabs.pageShift)
+        #expect(Tabs.logs.restingOffset(selected: .bedTime) == Tabs.pageShift)
+    }
+
     @Test("The shift is small: 8 pt, so it reads as direction, not as a carousel")
     func shiftIsSmall() {
         #expect(Tabs.pageShift == 8)
