@@ -12,7 +12,8 @@ struct BedTimeView: View {
         Image("doze_moon_transparent")
             .resizable()
             .scaledToFit()
-        
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background { SkyBackground(kind: .night) }
     }
 }
 

@@ -58,7 +58,7 @@ struct TabBarButton: View {
         Image(tab.iconName)
             .resizable()
             .frame(width: 28, height: 28)
-            .foregroundStyle(isSelected ? .dozeBackground : .white.opacity(0.35))
+            .foregroundStyle(isSelected ? .dozeOnAccent : .white.opacity(0.35))
             .padding(12)
             .background {
                 if isSelected {

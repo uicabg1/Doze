@@ -25,7 +25,12 @@ struct WakeUpView: View {
             content
             ScrollView { content }
         }
-        .background { Color.dozeCanvas.ignoresSafeArea() }
+        .background {
+            ZStack {
+                SkyBackground(kind: .dawn)
+                DawnAmbience()
+            }
+        }
         .sensoryFeedback(.selection, trigger: swipeSteps)
         .sheet(isPresented: $isPickingBedTime) {
             BedTimeSheet(viewModel: viewModel)
@@ -52,6 +57,12 @@ struct WakeUpView: View {
 
             SunIllustration()
                 .padding(.top, DozeSpacing.l)
+
+            // Engraved horizon: a straight line grounding the sun and clouds.
+            Rectangle()
+                .fill(.dozeStroke)
+                .frame(height: 1)
+                .accessibilityHidden(true)
 
             // Equal spacers keep the time block centered between sun and arc. When the
             // Reset line appears the block grows, so the time rises a little to make room.
@@ -87,6 +98,7 @@ struct WakeUpView: View {
             CycleArcView(
                 cycles: Binding(get: { viewModel.selectedCycles }, set: { viewModel.select(cycles: $0) }),
                 range: (viewModel.availableCycles.first ?? 0)...(viewModel.availableCycles.last ?? 7),
+                theme: .dawn,
                 accessibilityHint: "wake up at \(viewModel.wakeUpTimeText)"
             )
             .frame(maxWidth: 300)
@@ -113,10 +125,15 @@ private struct SunIllustration: View {
     /// (the sun's disc spans roughly 0.25–0.56 in the PNG).
     private let cropTop: CGFloat = 0.02
     private let cropBottom: CGFloat = 0.75
+    /// Center of the sun's disc in the source image, as a fraction of its height.
+    private let discCenter: CGFloat = 0.405
 
     var body: some View {
         Color.clear
             .aspectRatio(1 / ((cropBottom - cropTop) * zoom), contentMode: .fit)
+            .background {
+                SunBeams(center: UnitPoint(x: 0.5, y: (discCenter - cropTop) / (cropBottom - cropTop)))
+            }
             .overlay {
                 GeometryReader { proxy in
                     let side = proxy.size.width * zoom

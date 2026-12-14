@@ -13,22 +13,34 @@ extension ShapeStyle where Self == Color {
 
     // MARK: Surfaces (deepest to most elevated)
 
-    /// Screen background, warm near-black (#0D0C09)
-    static var dozeCanvas: Color { Color(red: 13/255, green: 12/255, blue: 9/255) }
+    /// Screen background, warm charcoal (#201E1A)
+    static var dozeCanvas: Color { Color(red: 32/255, green: 30/255, blue: 26/255) }
 
-    /// Tab bar, bars and sheets (#1E1E1E)
-    static var dozeBackground: Color {
-        Color(red: 30/255, green: 30/255, blue: 30/255)
-    }
+    /// Tab bar, bars and sheets (#292723)
+    static var dozeBackground: Color { Color(red: 41/255, green: 39/255, blue: 35/255) }
 
-    /// Cards, text fields and list rows (#292724)
-    static var dozeSurface: Color { Color(red: 41/255, green: 39/255, blue: 36/255) }
+    /// Cards, text fields and list rows (#34332F)
+    static var dozeSurface: Color { Color(red: 52/255, green: 51/255, blue: 47/255) }
 
-    /// Pressed or selected element inside a card (#34332F)
-    static var dozeSurfaceHigh: Color { Color(red: 52/255, green: 51/255, blue: 47/255) }
+    /// Pressed or selected element inside a card (#41403C)
+    static var dozeSurfaceHigh: Color { Color(red: 65/255, green: 64/255, blue: 60/255) }
 
-    /// 1 pt borders and separators (#41403C)
-    static var dozeStroke: Color { Color(red: 65/255, green: 64/255, blue: 60/255) }
+    /// 1 pt borders, separators and the horizon line (#4F4D48)
+    static var dozeStroke: Color { Color(red: 79/255, green: 77/255, blue: 72/255) }
+
+    // MARK: Sky (only behind the hero illustration)
+
+    /// Top of the Wake-up dawn sky, amber (#443524)
+    static var dozeSkyDawnTop: Color { Color(red: 68/255, green: 53/255, blue: 36/255) }
+
+    /// Dawn sky fading into the canvas (#2C261F)
+    static var dozeSkyDawnMid: Color { Color(red: 44/255, green: 38/255, blue: 31/255) }
+
+    /// Top of the Bedtime night sky (#0E0D0A)
+    static var dozeSkyNightTop: Color { Color(red: 14/255, green: 13/255, blue: 10/255) }
+
+    /// Night sky fading into the canvas (#17150F)
+    static var dozeSkyNightMid: Color { Color(red: 23/255, green: 21/255, blue: 15/255) }
 
     // MARK: Gold (accent)
 
@@ -49,6 +61,9 @@ extension ShapeStyle where Self == Color {
     /// Soft selection background (gold at 12%)
     static var dozeGoldWash: Color { dozeAccent.opacity(0.12) }
 
+    /// Softer moonlight gold from the moon illustration, for night themes (#E9C46A)
+    static var dozeMoonGold: Color { Color(red: 233/255, green: 196/255, blue: 106/255) }
+
     // MARK: Text
 
     /// Titles, values and body (#F4F2EC)
@@ -57,8 +72,8 @@ extension ShapeStyle where Self == Color {
     /// Labels and subtitles (#B9B7B2)
     static var dozeTextSecondary: Color { Color(red: 185/255, green: 183/255, blue: 178/255) }
 
-    /// Placeholders and metadata (#82807B)
-    static var dozeTextTertiary: Color { Color(red: 130/255, green: 128/255, blue: 123/255) }
+    /// Placeholders and metadata (#888682)
+    static var dozeTextTertiary: Color { Color(red: 136/255, green: 134/255, blue: 130/255) }
 
     /// Text and icons on top of gold (#1E1E1E)
     static var dozeOnAccent: Color { Color(red: 30/255, green: 30/255, blue: 30/255) }
