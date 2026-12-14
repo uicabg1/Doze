@@ -64,4 +64,15 @@ struct SleepCalculatorTests {
 
         #expect(wakeTime == bedTime.addingTimeInterval(TimeInterval(expectedMinutes * 60)))
     }
+
+    // 6. Test for bedTime(for:cycles:latencyMinutes:)
+    @Test("Bedtime for a specific number of cycles", arguments: [(0, 15), (1, 105), (5, 465), (7, 645)])
+    func testBedTimeForCycles(cycles: Int, expectedMinutes: Int) throws {
+        let wakeTime = Date(timeIntervalSince1970: 100_000)
+        let bedTime = calculator.bedTime(for: wakeTime, cycles: cycles, latencyMinutes: latencyMinutes)
+
+        #expect(bedTime == wakeTime.addingTimeInterval(TimeInterval(-expectedMinutes * 60)))
+        // It is the exact inverse of wakeUpTime(from:cycles:latencyMinutes:).
+        #expect(calculator.wakeUpTime(from: bedTime, cycles: cycles, latencyMinutes: latencyMinutes) == wakeTime)
+    }
 }

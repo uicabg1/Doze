@@ -41,6 +41,18 @@ class SleepCalculator {
         return bedTime.addingTimeInterval(TimeInterval(totalMinutes * 60))
     }
 
+    /// Calculates the bedtime needed to wake up at a target time after a specific number of cycles.
+    /// The exact inverse of `wakeUpTime(from:cycles:latencyMinutes:)`.
+    /// - Parameters:
+    ///   - wakeTime: The desired time to wake up.
+    ///   - cycles: The number of 90-minute cycles to complete (0 or more).
+    ///   - latencyMinutes: The approximate number of minutes it should take for the user to fall asleep.
+    /// - Returns: The time to go to bed.
+    func bedTime(for wakeTime: Date, cycles: Int, latencyMinutes: Int) -> Date {
+        let totalMinutes = (cycles * dreamCycleMinutes) + latencyMinutes
+        return wakeTime.addingTimeInterval(TimeInterval(-totalMinutes * 60))
+    }
+
     /// Calculates suggested bedtimes needed to wake up at a specific target time.
     /// - Parameters:
     ///   - targetWakeTime: The desired time to wake up.
