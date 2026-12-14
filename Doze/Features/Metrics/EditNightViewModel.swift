@@ -40,7 +40,7 @@ final class EditNightViewModel {
         record: SleepRecord?,
         day: Date,
         latencyMinutes: Int? = nil,
-        preferences: SleepPreferences = .shared,
+        preferences: SleepPreferences? = nil,
         locale: Locale = .autoupdatingCurrent,
         timeZone: TimeZone = .autoupdatingCurrent,
         defaults: UserDefaults = .standard
@@ -69,6 +69,7 @@ final class EditNightViewModel {
                 ?? BedTimeViewModel.defaultWakeUpMinutes
             let wake = calendar.date(byAdding: .minute, value: minutes, to: self.day) ?? self.day
             wakeTime = wake
+            let preferences = preferences ?? .shared
             let latency = latencyMinutes ?? preferences.latencyMinutes
             bedTime = SleepCalculator().bedTime(for: wake, cycles: preferences.planCycles, latencyMinutes: latency)
             self.latencyMinutes = latency

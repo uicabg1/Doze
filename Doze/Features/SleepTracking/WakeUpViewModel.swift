@@ -33,14 +33,14 @@ final class WakeUpViewModel {
     init(
         now: Date = .now,
         latencyMinutes: Int? = nil,
-        preferences: SleepPreferences = .shared,
+        preferences: SleepPreferences? = nil,
         locale: Locale = .autoupdatingCurrent,
         timeZone: TimeZone = .autoupdatingCurrent
     ) {
         self.bedTime = now
         self.fixedLatency = latencyMinutes
-        self.preferences = preferences
-        self.selectedCycles = preferences.planCycles
+        self.preferences = preferences ?? .shared
+        self.selectedCycles = self.preferences.planCycles
         self.clock = ClockFormatter(locale: locale, timeZone: timeZone)
     }
 

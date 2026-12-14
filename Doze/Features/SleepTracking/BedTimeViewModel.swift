@@ -39,7 +39,7 @@ final class BedTimeViewModel {
     init(
         now: Date = .now,
         latencyMinutes: Int? = nil,
-        preferences: SleepPreferences = .shared,
+        preferences: SleepPreferences? = nil,
         locale: Locale = .autoupdatingCurrent,
         timeZone: TimeZone = .autoupdatingCurrent,
         defaults: UserDefaults = .standard
@@ -48,8 +48,8 @@ final class BedTimeViewModel {
         calendar.timeZone = timeZone
         self.calendar = calendar
         self.fixedLatency = latencyMinutes
-        self.preferences = preferences
-        self.selectedCycles = preferences.planCycles
+        self.preferences = preferences ?? .shared
+        self.selectedCycles = self.preferences.planCycles
         self.clock = ClockFormatter(locale: locale, timeZone: timeZone)
         self.defaults = defaults
         self.now = now

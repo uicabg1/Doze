@@ -44,11 +44,11 @@ final class LogsViewModel {
     @ObservationIgnored private let monthFormat: Date.FormatStyle
 
     init(
-        preferences: SleepPreferences = .shared,
+        preferences: SleepPreferences? = nil,
         locale: Locale = .autoupdatingCurrent,
         timeZone: TimeZone = .autoupdatingCurrent
     ) {
-        self.preferences = preferences
+        self.preferences = preferences ?? .shared
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         self.calendar = calendar

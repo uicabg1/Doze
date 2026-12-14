@@ -37,8 +37,8 @@ final class SettingsViewModel {
     @ObservationIgnored private let timeZone: TimeZone
     @ObservationIgnored private let dayFormat: Date.FormatStyle
 
-    init(preferences: SleepPreferences = .shared, timeZone: TimeZone = .autoupdatingCurrent) {
-        self.preferences = preferences
+    init(preferences: SleepPreferences? = nil, timeZone: TimeZone = .autoupdatingCurrent) {
+        self.preferences = preferences ?? .shared
         self.timeZone = timeZone
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone

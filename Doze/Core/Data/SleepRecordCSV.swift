@@ -8,7 +8,7 @@
 
 import Foundation
 
-enum SleepRecordCSV {
+nonisolated enum SleepRecordCSV {
     /// One night as it travels in the file, apart from SwiftData.
     struct Night: Equatable, Sendable {
         let bedTime: Date

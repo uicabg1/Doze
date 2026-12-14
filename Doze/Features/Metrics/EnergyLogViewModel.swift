@@ -52,7 +52,7 @@ final class EnergyLogViewModel {
 
     init(
         latencyMinutes: Int? = nil,
-        preferences: SleepPreferences = .shared,
+        preferences: SleepPreferences? = nil,
         locale: Locale = .autoupdatingCurrent,
         timeZone: TimeZone = .autoupdatingCurrent,
         defaults: UserDefaults = .standard
@@ -61,7 +61,7 @@ final class EnergyLogViewModel {
         calendar.timeZone = timeZone
         self.calendar = calendar
         self.fixedLatency = latencyMinutes
-        self.preferences = preferences
+        self.preferences = preferences ?? .shared
         self.clock = ClockFormatter(locale: locale, timeZone: timeZone)
         self.defaults = defaults
         self.entry = Entry(level: nil, note: "", bedTime: .now, wakeTime: .now)
