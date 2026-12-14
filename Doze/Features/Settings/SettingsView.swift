@@ -37,6 +37,7 @@ struct SettingsView: View {
                 LatencyHero(
                     minutes: viewModel.latencyMinutes,
                     onStep: { viewModel.shiftLatency(bySteps: $0) },
+                    onSelect: { viewModel.setLatency($0) },
                     onTap: { isPickingLatency = true }
                 )
                 .padding(.top, DozeSpacing.xl)
@@ -149,6 +150,8 @@ private struct Notice: Equatable {
 private struct LatencyHero: View {
     let minutes: Int
     let onStep: (Int) -> Void
+    /// Picks a value from the scale (touch or slide along it).
+    let onSelect: (Int) -> Void
     let onTap: () -> Void
 
     @ScaledMetric(relativeTo: .largeTitle) private var numberSize: CGFloat = 64
@@ -183,7 +186,7 @@ private struct LatencyHero: View {
                 }
             }
 
-            LatencyScale(selected: minutes)
+            LatencyScale(selected: minutes, onSelect: onSelect)
                 .padding(.top, DozeSpacing.xs)
 
             Text("Added before every plan on Wake-up and Bedtime")
@@ -199,11 +202,14 @@ private struct LatencyHero: View {
 /// number above moves.
 private struct LatencyScale: View {
     let selected: Int
+    let onSelect: (Int) -> Void
+
+    @State private var width: CGFloat = 0
 
     var body: some View {
         VStack(spacing: DozeSpacing.xs) {
             HStack(alignment: .bottom, spacing: 0) {
-                ForEach(Array(stride(from: 0, through: SleepPreferences.latencyRange.upperBound, by: SleepPreferences.latencyStep)), id: \.self) { minutes in
+                ForEach(LatencyScaleGeometry.marks, id: \.self) { minutes in
                     let isSelected = minutes == selected
                     Rectangle()
                         .fill(isSelected ? Color.dozeAccent : .dozeStroke)
@@ -223,6 +229,18 @@ private struct LatencyScale: View {
             .foregroundStyle(.dozeTextTertiary)
         }
         .frame(maxWidth: 240)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        // Touch a mark or slide along the scale, like a slider; at least 44 pt tall to hit.
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { value in
+                    let minutes = LatencyScaleGeometry(width: width).minutes(at: value.location.x)
+                    if minutes != selected { onSelect(minutes) }
+                }
+        )
+        // VoiceOver adjusts the hero number above instead.
         .accessibilityHidden(true)
     }
 }
