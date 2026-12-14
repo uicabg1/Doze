@@ -71,26 +71,32 @@ struct TabBarButton: View {
 }
 
 struct MainTabView: View {
-    @State private var selectedTab: Tabs = Tabs.fromLaunchArgument() ?? .logs
+    @State private var selectedTab: Tabs = Tabs.fromLaunchArgument() ?? .wakeUp
+    /// Measured height of the custom bar. TabView pages don't inherit an outer
+    /// `safeAreaInset`, so each page reserves this space itself.
+    @State private var tabBarHeight: CGFloat = 0
     
     var body: some View {
-        ZStack(alignment: .bottom) {
-            TabView(selection: $selectedTab) {
-                ForEach(Tabs.allCases) { tab in
-                    Group {
-                        switch tab {
-                        case .wakeUp: WakeUpView()
-                        case .bedTime: BedTimeView()
-                        case .logs: LogsView()
-                        case .energyRegister: EnergyRegisterView()
-                        case .settings: SettingsView()
-                        }
+        TabView(selection: $selectedTab) {
+            ForEach(Tabs.allCases) { tab in
+                Group {
+                    switch tab {
+                    case .wakeUp: WakeUpView()
+                    case .bedTime: BedTimeView()
+                    case .logs: LogsView()
+                    case .energyRegister: EnergyRegisterView()
+                    case .settings: SettingsView()
                     }
-                    .tag(tab)
-                    .toolbar(.hidden, for: .tabBar)
                 }
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    Color.clear.frame(height: tabBarHeight)
+                }
+                .tag(tab)
+                .toolbar(.hidden, for: .tabBar)
             }
-            
+        }
+        .background { Color.dozeCanvas.ignoresSafeArea() }
+        .overlay(alignment: .bottom) {
             HStack {
                 ForEach(Tabs.allCases) { tab in
                     Button {
@@ -110,9 +116,19 @@ struct MainTabView: View {
                     .fill(Color.white.opacity(0.08))
                     .frame(height: 1.25)
             }
-            .ignoresSafeArea(edges: .bottom)
+            .background {
+                GeometryReader { proxy in
+                    Color.clear.preference(key: TabBarHeightKey.self, value: proxy.size.height)
+                }
+            }
         }
+        .onPreferenceChange(TabBarHeightKey.self) { tabBarHeight = $0 }
     }
+}
+
+private struct TabBarHeightKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
 #Preview {

@@ -8,14 +8,58 @@
 import Foundation
 import SwiftUI
 
+/// Doze color tokens. Source of truth: `.claude/design/doze-design-system.md` §2.
 extension ShapeStyle where Self == Color {
-    /// Darker (#1E1E1E)
+
+    // MARK: Surfaces (deepest to most elevated)
+
+    /// Screen background, warm near-black (#0D0C09)
+    static var dozeCanvas: Color { Color(red: 13/255, green: 12/255, blue: 9/255) }
+
+    /// Tab bar, bars and sheets (#1E1E1E)
     static var dozeBackground: Color {
         Color(red: 30/255, green: 30/255, blue: 30/255)
     }
-    
+
+    /// Cards, text fields and list rows (#292724)
+    static var dozeSurface: Color { Color(red: 41/255, green: 39/255, blue: 36/255) }
+
+    /// Pressed or selected element inside a card (#34332F)
+    static var dozeSurfaceHigh: Color { Color(red: 52/255, green: 51/255, blue: 47/255) }
+
+    /// 1 pt borders and separators (#41403C)
+    static var dozeStroke: Color { Color(red: 65/255, green: 64/255, blue: 60/255) }
+
+    // MARK: Gold (accent)
+
     /// Gold (#E9B71A)
     static var dozeAccent: Color {
         Color(red: 233/255, green: 183/255, blue: 26/255)
     }
+
+    /// Highlights and gradient tips (#F2CD6F)
+    static var dozeGoldLight: Color { Color(red: 242/255, green: 205/255, blue: 111/255) }
+
+    /// Gradient end and pressed gold button (#BC9200)
+    static var dozeGoldDeep: Color { Color(red: 188/255, green: 146/255, blue: 0/255) }
+
+    /// Empty progress tracks and low-emphasis gold strokes (#987500)
+    static var dozeGoldMuted: Color { Color(red: 152/255, green: 117/255, blue: 0/255) }
+
+    /// Soft selection background (gold at 12%)
+    static var dozeGoldWash: Color { dozeAccent.opacity(0.12) }
+
+    // MARK: Text
+
+    /// Titles, values and body (#F4F2EC)
+    static var dozeTextPrimary: Color { Color(red: 244/255, green: 242/255, blue: 236/255) }
+
+    /// Labels and subtitles (#B9B7B2)
+    static var dozeTextSecondary: Color { Color(red: 185/255, green: 183/255, blue: 178/255) }
+
+    /// Placeholders and metadata (#82807B)
+    static var dozeTextTertiary: Color { Color(red: 130/255, green: 128/255, blue: 123/255) }
+
+    /// Text and icons on top of gold (#1E1E1E)
+    static var dozeOnAccent: Color { Color(red: 30/255, green: 30/255, blue: 30/255) }
 }
