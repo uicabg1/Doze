@@ -69,6 +69,16 @@ struct CycleArcGeometryTests {
         #expect(none >= 0.03 - 1e-12 && all <= 0.12 + 1e-12)
     }
 
+    @Test("Dawn light rises from the horizon as cycles are added, without reaching the stroke")
+    func dawnLightReach() {
+        let none = geometry.dawnLightReach(for: 0)
+        let four = geometry.dawnLightReach(for: 4)
+        let all = geometry.dawnLightReach(for: 7)
+        #expect(none < four && four < all)
+        #expect(abs(none - 0.35) < 1e-12)
+        #expect(abs(all - 0.85) < 1e-12)
+    }
+
     @Test("One night star per cycle, inside the arc and above the number")
     func nightStars() {
         let stars = geometry.nightStarPositions()

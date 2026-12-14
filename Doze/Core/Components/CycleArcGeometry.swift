@@ -19,7 +19,8 @@ nonisolated struct CycleArcGeometry: Sendable {
     /// Kept low so it never competes with the sun illustration above.
     static let dawnLightRange: ClosedRange<Double> = 0.03...0.12
     /// How far up the dome the dawn light reaches, as a fraction of the inner radius.
-    static let dawnLightReach = 0.7
+    /// It rises with the cycles but never touches the stroke.
+    static let dawnLightReachRange: ClosedRange<Double> = 0.35...0.85
 
     /// 0 with no cycles, 1 with `maxCycles`.
     func progress(for cycles: Int) -> Double {
@@ -45,6 +46,12 @@ nonisolated struct CycleArcGeometry: Sendable {
     /// Opacity of the dawn light inside the arc: more cycles, more light.
     func dawnLightOpacity(for cycles: Int) -> Double {
         let range = Self.dawnLightRange
+        return range.lowerBound + (range.upperBound - range.lowerBound) * progress(for: cycles)
+    }
+
+    /// Reach of the dawn light: like the sun on the knob, it climbs as cycles are added.
+    func dawnLightReach(for cycles: Int) -> Double {
+        let range = Self.dawnLightReachRange
         return range.lowerBound + (range.upperBound - range.lowerBound) * progress(for: cycles)
     }
 

@@ -249,23 +249,31 @@ private struct SkyWindow: View {
     var body: some View {
         switch theme {
         case .dawn:
-            Canvas { context, _ in
-                var dome = Path()
-                dome.move(to: geometry.center)
-                dome.addArc(center: geometry.center, radius: innerRadius, startAngle: .degrees(180), endAngle: .degrees(360), clockwise: false)
-                dome.closeSubpath()
-                context.fill(
-                    dome,
-                    with: .radialGradient(
-                        Gradient(colors: [.dozeGoldLight, .dozeGoldLight.opacity(0)]),
-                        center: geometry.center,
-                        startRadius: 0,
-                        // Stays close to the horizon instead of filling the dome.
-                        endRadius: innerRadius * CycleArcGeometry.dawnLightReach
+            GeometryReader { proxy in
+                let maxReach = CycleArcGeometry.dawnLightReachRange.upperBound
+                Canvas { context, _ in
+                    var dome = Path()
+                    dome.move(to: geometry.center)
+                    dome.addArc(center: geometry.center, radius: innerRadius, startAngle: .degrees(180), endAngle: .degrees(360), clockwise: false)
+                    dome.closeSubpath()
+                    context.fill(
+                        dome,
+                        with: .radialGradient(
+                            Gradient(colors: [.dozeGoldLight, .dozeGoldLight.opacity(0)]),
+                            center: geometry.center,
+                            startRadius: 0,
+                            endRadius: innerRadius * maxReach
+                        )
                     )
+                }
+                // Drawn at full reach and scaled from the horizon's center, so the light
+                // rises smoothly with the cycles (a Canvas redraw wouldn't animate).
+                .scaleEffect(
+                    geometry.dawnLightReach(for: cycles) / maxReach,
+                    anchor: UnitPoint(x: geometry.center.x / proxy.size.width, y: geometry.center.y / proxy.size.height)
                 )
+                .opacity(geometry.dawnLightOpacity(for: cycles))
             }
-            .opacity(geometry.dawnLightOpacity(for: cycles))
             .allowsHitTesting(false)
         case .night:
             ZStack {
