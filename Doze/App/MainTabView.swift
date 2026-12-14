@@ -45,10 +45,17 @@ enum Tabs: Equatable, Hashable, Identifiable, CaseIterable {
     /// of it wait `pageShift` to the right, the left ones to the left. Animating
     /// between these offsets makes the incoming page arrive from the side of the
     /// tab you tapped and the outgoing one leave the other way.
+    /// Wake-up and Bedtime are twins with the cycle arc in the same place, so
+    /// between them nothing shifts: the arc stays put and transforms (sun to
+    /// moon) instead of showing two arcs side by side.
     func restingOffset(selected: Tabs) -> CGFloat {
         guard self != selected else { return 0 }
+        if sharesCycleLayout && selected.sharesCycleLayout { return 0 }
         return position > selected.position ? Self.pageShift : -Self.pageShift
     }
+
+    /// The two screens built around the cycle arc.
+    private var sharesCycleLayout: Bool { self == .wakeUp || self == .bedTime }
 
     private var position: Int { Tabs.allCases.firstIndex(of: self) ?? 0 }
 
@@ -119,8 +126,7 @@ struct MainTabView: View {
         .background { Color.dozeCanvas.ignoresSafeArea() }
         .overlay(alignment: .bottom) { tabBar }
         .onPreferenceChange(TabBarHeightKey.self) { tabBarHeight = $0 }
-        .sensoryFeedback(.selection, trigger: selectedTab)
-    }
+        .sensoryFeedback(.selection, trigger: selectedTab)    }
 
     @ViewBuilder
     private func page(for tab: Tabs) -> some View {
