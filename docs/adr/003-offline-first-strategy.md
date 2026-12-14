@@ -22,7 +22,7 @@ Sensitive data collected in iOS stays inside the local app sandbox, protecting i
 ## 5. Consequences (Trade-offs)
 * **Positive Consequences:**
   * Accelerated development pace.
-  * Zero external dependencies and backend costs.
+  * Zero external dependencies and backend costs. System frameworks that ship with iOS and work offline (SwiftUI, SwiftData, Swift Charts for the weekly sleep chart) don't count as external dependencies.
   * Maximum privacy and local security for sensitive data.
 * **Negative Consequences (Accepted Risks):**
   * Irreversible data loss if the device is damaged or the app is deleted.
