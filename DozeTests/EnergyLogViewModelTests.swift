@@ -205,4 +205,22 @@ struct EnergyLogViewModelTests {
         #expect(viewModel.selectedLevel == nil)
         #expect(viewModel.wakeTime == date(day: 15, hour: 7))
     }
+
+    func preferences(latency: Int, plan: Int) -> SleepPreferences {
+        let suite = "Preferences.\(UUID().uuidString)"
+        let preferences = SleepPreferences(defaults: UserDefaults(suiteName: suite)!)
+        preferences.latencyMinutes = latency
+        preferences.planCycles = plan
+        return preferences
+    }
+
+    @Test("The default night follows Settings: its plan and its latency")
+    func defaultNightUsesSettings() {
+        let viewModel = EnergyLogViewModel(preferences: preferences(latency: 30, plan: 4), locale: locale, timeZone: utc, defaults: defaults)
+        viewModel.load(store: store, now: date(hour: 9, minute: 20))
+
+        // Woke up at 7:00; 4 cycles (6 h) + 30 min before: 12:30 a.m.
+        #expect(viewModel.bedTime == date(hour: 0, minute: 30))
+        #expect(viewModel.latencyMinutes == 30)
+    }
 }

@@ -26,8 +26,8 @@ final class LogsViewModel {
         var id: String { title }
     }
 
-    /// The plan the chart compares against: 5 cycles, Bedtime's default.
-    static let planCycles = 5
+    /// The plan the chart compares against: your usual cycles, from Settings.
+    var planCycles: Int { preferences.planCycles }
 
     /// The 7 days ending today, oldest first.
     private(set) var week: [Night] = []
@@ -35,6 +35,7 @@ final class LogsViewModel {
     /// The night the hero shows; `nil` = the week's average.
     private(set) var selectedDay: Date?
 
+    private let preferences: SleepPreferences
     @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored private let clock: ClockFormatter
     @ObservationIgnored private let calculator = SleepCalculator()
@@ -42,7 +43,12 @@ final class LogsViewModel {
     @ObservationIgnored private let dayFormat: Date.FormatStyle
     @ObservationIgnored private let monthFormat: Date.FormatStyle
 
-    init(locale: Locale = .autoupdatingCurrent, timeZone: TimeZone = .autoupdatingCurrent) {
+    init(
+        preferences: SleepPreferences = .shared,
+        locale: Locale = .autoupdatingCurrent,
+        timeZone: TimeZone = .autoupdatingCurrent
+    ) {
+        self.preferences = preferences
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         self.calendar = calendar
@@ -134,13 +140,13 @@ final class LogsViewModel {
     var weekSubtitle: String {
         switch loggedCount {
         case 0: "Tap a day to add it"
-        case week.count: "average a night · plan \(Self.planCycles) cycles (\(planDurationText))"
-        case 1: "average of 1 night · plan \(Self.planCycles) cycles"
-        default: "average of \(loggedCount) nights · plan \(Self.planCycles) cycles"
+        case week.count: "average a night · plan \(planCycles) cycles (\(planDurationText))"
+        case 1: "average of 1 night · plan \(planCycles) cycles"
+        default: "average of \(loggedCount) nights · plan \(planCycles) cycles"
         }
     }
 
-    var planHours: Double { calculator.estimatedSleep(cycles: Self.planCycles) }
+    var planHours: Double { calculator.estimatedSleep(cycles: planCycles) }
     private var planDurationText: String { ClockFormatter.duration(minutes: Int(planHours * 60)) }
 
     // MARK: Hero

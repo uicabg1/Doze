@@ -224,4 +224,20 @@ struct LogsViewModelTests {
         #expect(viewModel.history.map(\.title) == ["December 2026", "November 2026"])
         #expect(viewModel.history.first?.nights.map(\.day) == [startOfDay(14), startOfDay(1)])
     }
+
+    func preferences(latency: Int, plan: Int) -> SleepPreferences {
+        let suite = "Preferences.\(UUID().uuidString)"
+        let preferences = SleepPreferences(defaults: UserDefaults(suiteName: suite)!)
+        preferences.latencyMinutes = latency
+        preferences.planCycles = plan
+        return preferences
+    }
+
+    @Test("The plan line and the chart's plan follow Settings")
+    func planFollowsSettings() {
+        let viewModel = LogsViewModel(preferences: preferences(latency: 15, plan: 6), locale: locale, timeZone: utc)
+        viewModel.load(store: store, now: now)
+        #expect(viewModel.planCycles == 6)
+        #expect(viewModel.planHours == 9)
+    }
 }

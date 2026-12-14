@@ -122,7 +122,7 @@ struct LogsView: View {
                 highlighted: viewModel.selectedDay ?? viewModel.today,
                 selected: viewModel.selectedDay,
                 planHours: viewModel.planHours,
-                planCycles: LogsViewModel.planCycles,
+                planCycles: viewModel.planCycles,
                 accessibilityValue: chartAccessibilityValue,
                 onSelect: { viewModel.select($0) },
                 onOpen: { day in editing = viewModel.week.first { $0.day == day } }

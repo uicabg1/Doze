@@ -18,22 +18,28 @@ final class BedTimeViewModel {
 
     /// Cycle counts the user can pick, in ascending order.
     let availableCycles = Array(0...7)
-    let latencyMinutes: Int
+    /// Minutes to fall asleep: fixed if given at init (tests), otherwise from Settings.
+    var latencyMinutes: Int { fixedLatency ?? preferences.latencyMinutes }
+    /// The cycles you usually plan, from Settings.
+    var planCycles: Int { preferences.planCycles }
 
-    private(set) var selectedCycles: Int = 5
+    private(set) var selectedCycles: Int
     /// Always the next occurrence of the picked time of day, within (now, now + 24 h].
     private(set) var wakeUpTime: Date
     /// The clock as of the last refresh, to tell whether the bedtime has passed.
     private(set) var now: Date
 
     @ObservationIgnored private let calculator = SleepCalculator()
+    @ObservationIgnored private let fixedLatency: Int?
+    private let preferences: SleepPreferences
     @ObservationIgnored private let clock: ClockFormatter
     @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored private let defaults: UserDefaults
 
     init(
         now: Date = .now,
-        latencyMinutes: Int = 15,
+        latencyMinutes: Int? = nil,
+        preferences: SleepPreferences = .shared,
         locale: Locale = .autoupdatingCurrent,
         timeZone: TimeZone = .autoupdatingCurrent,
         defaults: UserDefaults = .standard
@@ -41,7 +47,9 @@ final class BedTimeViewModel {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         self.calendar = calendar
-        self.latencyMinutes = latencyMinutes
+        self.fixedLatency = latencyMinutes
+        self.preferences = preferences
+        self.selectedCycles = preferences.planCycles
         self.clock = ClockFormatter(locale: locale, timeZone: timeZone)
         self.defaults = defaults
         self.now = now

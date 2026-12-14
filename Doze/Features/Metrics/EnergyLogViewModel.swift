@@ -19,7 +19,8 @@ final class EnergyLogViewModel {
         var wakeTime: Date
     }
 
-    let latencyMinutes: Int
+    /// Minutes to fall asleep: fixed if given at init (tests), otherwise from Settings.
+    var latencyMinutes: Int { fixedLatency ?? preferences.latencyMinutes }
 
     var selectedLevel: EnergyLevel? {
         get { entry.level }
@@ -43,12 +44,15 @@ final class EnergyLogViewModel {
 
     @ObservationIgnored private var store: SleepLogStore?
     @ObservationIgnored private let calculator = SleepCalculator()
+    @ObservationIgnored private let fixedLatency: Int?
+    private let preferences: SleepPreferences
     @ObservationIgnored private let clock: ClockFormatter
     @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored private let defaults: UserDefaults
 
     init(
-        latencyMinutes: Int = 15,
+        latencyMinutes: Int? = nil,
+        preferences: SleepPreferences = .shared,
         locale: Locale = .autoupdatingCurrent,
         timeZone: TimeZone = .autoupdatingCurrent,
         defaults: UserDefaults = .standard
@@ -56,7 +60,8 @@ final class EnergyLogViewModel {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         self.calendar = calendar
-        self.latencyMinutes = latencyMinutes
+        self.fixedLatency = latencyMinutes
+        self.preferences = preferences
         self.clock = ClockFormatter(locale: locale, timeZone: timeZone)
         self.defaults = defaults
         self.entry = Entry(level: nil, note: "", bedTime: .now, wakeTime: .now)
@@ -102,7 +107,7 @@ final class EnergyLogViewModel {
             entry = Entry(
                 level: nil,
                 note: "",
-                bedTime: calculator.bedTime(for: wakeTime, cycles: 5, latencyMinutes: latencyMinutes),
+                bedTime: calculator.bedTime(for: wakeTime, cycles: preferences.planCycles, latencyMinutes: latencyMinutes),
                 wakeTime: wakeTime
             )
             saved = nil
