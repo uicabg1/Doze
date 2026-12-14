@@ -52,6 +52,11 @@ final class WakeUpViewModel {
 
     var bedTimeText: String { followsCurrentTime ? "Now" : bedTime.formatted(timeFormat) }
 
+    /// Label above the hero time, e.g. "If you fall asleep now".
+    var bedTimePrompt: String {
+        followsCurrentTime ? "If you fall asleep now" : "If you fall asleep at \(bedTimeText)"
+    }
+
     /// Sleep time for the selected cycles, without latency, e.g. "7 h 30 min".
     var estimatedSleepText: String {
         let totalMinutes = selectedCycles * calculator.dreamCycleMinutes
@@ -73,8 +78,13 @@ final class WakeUpViewModel {
         selectedCycles = cycles
     }
 
-    func setBedTime(_ date: Date) {
-        bedTime = date
+    /// Sets a custom bedtime. The time picker keeps today's date, so a time more than
+    /// 12 h in the past (e.g. 00:30 picked at 23:00) means the coming night.
+    func setBedTime(_ date: Date, now: Date = .now) {
+        let rolloverThreshold: TimeInterval = 12 * 60 * 60
+        bedTime = now.timeIntervalSince(date) > rolloverThreshold
+            ? Calendar.current.date(byAdding: .day, value: 1, to: date) ?? date
+            : date
         followsCurrentTime = false
     }
 

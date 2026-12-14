@@ -71,26 +71,27 @@ struct TabBarButton: View {
 }
 
 struct MainTabView: View {
-    @State private var selectedTab: Tabs = Tabs.fromLaunchArgument() ?? .logs
+    @State private var selectedTab: Tabs = Tabs.fromLaunchArgument() ?? .wakeUp
     
     var body: some View {
-        ZStack(alignment: .bottom) {
-            TabView(selection: $selectedTab) {
-                ForEach(Tabs.allCases) { tab in
-                    Group {
-                        switch tab {
-                        case .wakeUp: WakeUpView()
-                        case .bedTime: BedTimeView()
-                        case .logs: LogsView()
-                        case .energyRegister: EnergyRegisterView()
-                        case .settings: SettingsView()
-                        }
+        TabView(selection: $selectedTab) {
+            ForEach(Tabs.allCases) { tab in
+                Group {
+                    switch tab {
+                    case .wakeUp: WakeUpView()
+                    case .bedTime: BedTimeView()
+                    case .logs: LogsView()
+                    case .energyRegister: EnergyRegisterView()
+                    case .settings: SettingsView()
                     }
-                    .tag(tab)
-                    .toolbar(.hidden, for: .tabBar)
                 }
+                .tag(tab)
+                .toolbar(.hidden, for: .tabBar)
             }
-            
+        }
+        .background { Color.dozeCanvas.ignoresSafeArea() }
+        // Inset (not overlay) so every screen's content stops above the bar.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             HStack {
                 ForEach(Tabs.allCases) { tab in
                     Button {
@@ -110,7 +111,6 @@ struct MainTabView: View {
                     .fill(Color.white.opacity(0.08))
                     .frame(height: 1.25)
             }
-            .ignoresSafeArea(edges: .bottom)
         }
     }
 }

@@ -104,11 +104,32 @@ struct WakeUpViewModelTests {
         let viewModel = makeViewModel(now: date(hour: 21, minute: 0))
         let chosen = date(hour: 22, minute: 45)
 
-        viewModel.setBedTime(chosen)
+        viewModel.setBedTime(chosen, now: date(hour: 21, minute: 0))
 
         #expect(!viewModel.followsCurrentTime)
         #expect(viewModel.bedTime == chosen)
         #expect(viewModel.wakeUpTime == chosen.addingTimeInterval(465 * 60))
+    }
+
+    @Test("A bedtime picked after midnight rolls over to the next day")
+    func setBedTimeAfterMidnight() {
+        let now = date(hour: 23, minute: 0)
+        let viewModel = makeViewModel(now: now)
+
+        // The wheel keeps today's date, so 00:30 arrives 22.5 h in the past.
+        viewModel.setBedTime(date(hour: 0, minute: 30), now: now)
+
+        #expect(viewModel.bedTime == date(hour: 0, minute: 30, day: 13))
+    }
+
+    @Test("A bedtime shortly in the past stays on the same day")
+    func setBedTimeRecentPast() {
+        let now = date(hour: 23, minute: 0)
+        let viewModel = makeViewModel(now: now)
+
+        viewModel.setBedTime(date(hour: 22, minute: 30), now: now)
+
+        #expect(viewModel.bedTime == date(hour: 22, minute: 30))
     }
 
     @Test("Refreshing only moves the bedtime while it follows the current time")
@@ -120,7 +141,7 @@ struct WakeUpViewModelTests {
         #expect(viewModel.bedTime == later)
 
         let chosen = date(hour: 22, minute: 45)
-        viewModel.setBedTime(chosen)
+        viewModel.setBedTime(chosen, now: later)
         viewModel.refresh(now: date(hour: 21, minute: 10))
         #expect(viewModel.bedTime == chosen)
     }
@@ -128,7 +149,7 @@ struct WakeUpViewModelTests {
     @Test("Reset to now follows the current time again")
     func resetToNow() {
         let viewModel = makeViewModel(now: date(hour: 21, minute: 0))
-        viewModel.setBedTime(date(hour: 22, minute: 45))
+        viewModel.setBedTime(date(hour: 22, minute: 45), now: date(hour: 21, minute: 0))
         let now = date(hour: 21, minute: 20)
 
         viewModel.resetToNow(now)
@@ -142,7 +163,16 @@ struct WakeUpViewModelTests {
         let viewModel = makeViewModel(now: date(hour: 21, minute: 0))
         #expect(viewModel.bedTimeText == "Now")
 
-        viewModel.setBedTime(date(hour: 22, minute: 45))
+        viewModel.setBedTime(date(hour: 22, minute: 45), now: date(hour: 21, minute: 0))
         #expect(normalized(viewModel.bedTimeText) == "10:45 PM")
+    }
+
+    @Test("Bedtime prompt reads naturally above the hero time")
+    func bedTimePrompt() {
+        let viewModel = makeViewModel(now: date(hour: 21, minute: 0))
+        #expect(viewModel.bedTimePrompt == "If you fall asleep now")
+
+        viewModel.setBedTime(date(hour: 22, minute: 45), now: date(hour: 21, minute: 0))
+        #expect(normalized(viewModel.bedTimePrompt) == "If you fall asleep at 10:45 PM")
     }
 }
