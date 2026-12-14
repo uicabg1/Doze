@@ -162,7 +162,17 @@ private struct ArcKnob: View {
             }
         }
         .frame(width: size, height: size)
+        // A thin cut-out of background around the medallion, so the horizon and the
+        // stroke stop just short of it instead of running through it at 0 and 7 cycles.
+        .background {
+            Circle()
+                .fill(.dozeCanvas)
+                .padding(-Self.cutOut)
+        }
     }
+
+    /// Gap left around the medallion, as on an engraving.
+    private static let cutOut: CGFloat = 3
 }
 
 /// A tiny sun whose rays breathe slowly, like the illustration's.
