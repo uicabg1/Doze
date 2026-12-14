@@ -217,12 +217,27 @@ private struct LatencyScale: View {
                         .frame(maxWidth: .infinity)
                 }
             }
-            HStack {
-                Text("0")
-                Spacer()
-                Text("30")
-                Spacer()
-                Text("60 min")
+            // Each number centered under its own mark, on the same 13 slots as the marks.
+            // "min" hangs after the 60 so it doesn't pull the number off its mark.
+            HStack(spacing: 0) {
+                ForEach(LatencyScaleGeometry.marks, id: \.self) { minutes in
+                    Group {
+                        if minutes == SleepPreferences.latencyRange.upperBound {
+                            Text("\(minutes)")
+                                .overlay(alignment: .trailing) {
+                                    Text("min")
+                                        .fixedSize()
+                                        .alignmentGuide(.trailing) { $0[.leading] - 2 }
+                                }
+                        } else if minutes % 30 == 0 {
+                            Text("\(minutes)")
+                        } else {
+                            Color.clear.frame(height: 0)
+                        }
+                    }
+                    .fixedSize()
+                    .frame(maxWidth: .infinity)
+                }
             }
             .font(.caption2)
             .monospacedDigit()
