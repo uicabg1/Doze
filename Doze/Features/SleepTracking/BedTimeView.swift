@@ -7,9 +7,9 @@
 
 import SwiftUI
 
-/// "If I want to wake up at X, when should I go to bed?" The night twin of Wake-up:
-/// the hero is the bedtime; sliding the cycle arc changes it. Swiping the time's hour,
-/// minutes or AM/PM (hidden shortcut) moves the wake-up time, and tapping it opens a wheel.
+/// "If I want to wake up at X, when should I go to bed?" The night twin of Wake-up.
+/// The hero is what you set, the wake-up time: swipe its hour, minutes or AM/PM, or tap it
+/// for a wheel. The answer, "Go to bed at …", sits under it and follows the cycle arc.
 struct BedTimeView: View {
     @State private var viewModel = BedTimeViewModel()
     /// Bumped on every swipe step so the haptic fires only for user input, not clock refreshes.
@@ -76,27 +76,39 @@ struct BedTimeView: View {
 
             Spacer(minLength: 0)
 
-            let parts = viewModel.bedTimeParts
+            // What you set is the hero (the wake-up time); the answer sits right under it.
+            Text("WAKE UP AT")
+                .font(.caption.weight(.semibold))
+                .tracking(1.5)
+                .foregroundStyle(.dozeTextSecondary)
+                .accessibilityHidden(true)
+
+            let parts = viewModel.wakeUpTimeParts
             HeroTimeView(
                 hour: parts.hour,
                 minute: parts.minute,
                 period: parts.period,
-                accessibilityTime: viewModel.bedTimeText,
-                accessibilityName: "Bedtime",
-                accessibilityHintText: "Double-tap to pick a wake-up time. Swipe up or down to change it by 5 minutes",
+                accessibilityTime: viewModel.wakeUpTimeText,
+                accessibilityName: "Wake-up time",
+                accessibilityHintText: "Double-tap to pick it. Swipe up or down to change it by 5 minutes",
                 onHourSwipe: { shift(by: $0 * 60) },
                 onMinuteSwipe: { shift(by: $0 * 5) },
                 onPeriodSwipe: { shift(by: $0 * 12 * 60) },
                 onTap: { isPickingWakeUpTime = true }
             )
-            .padding(.top, DozeSpacing.xs)
 
-            Text("Wake up at \(viewModel.wakeUpTimeText) · \(viewModel.sleepDurationText)")
-                .font(.body)
+            Text("Go to bed at \(Text(viewModel.bedTimeText).foregroundStyle(.dozeTextPrimary).fontWeight(.semibold))")
+                .font(.title3)
                 .monospacedDigit()
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.dozeTextSecondary)
                 .padding(.top, DozeSpacing.s)
+
+            Text("\(viewModel.sleepDurationText) of sleep")
+                .font(.footnote)
+                .monospacedDigit()
+                .foregroundStyle(.dozeTextTertiary)
+                .padding(.top, DozeSpacing.xs)
 
             if viewModel.bedTimeHasPassed {
                 PassedHint(cyclesThatFit: viewModel.cyclesThatStillFit) { cycles in
@@ -128,9 +140,9 @@ struct BedTimeView: View {
 
 // MARK: - Subviews
 
-/// The moon medallion setting behind the horizon, like the sun behind its clouds on
-/// Wake-up: wide, cut by the horizon and fading into it. Its frame is the medallion's
-/// width and the part of it above the horizon.
+/// The moon medallion setting behind the horizon: wide, and cut cleanly by the horizon
+/// line so its gold ring meets it (a fade made the ring vanish before the line).
+/// Its frame is the medallion's width and the part of it above the horizon.
 private struct MoonIllustration: View {
     /// The medallion's diameter as a fraction of the content width.
     private static let widthFraction: CGFloat = 0.8
@@ -155,13 +167,6 @@ private struct MoonIllustration: View {
                 }
             }
             .clipped()
-            .mask {
-                LinearGradient(
-                    stops: [.init(color: .black, location: 0.75), .init(color: .clear, location: 1)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            }
             .containerRelativeFrame(.horizontal) { width, _ in
                 (width - 2 * DozeSpacing.screenMargin) * Self.widthFraction
             }

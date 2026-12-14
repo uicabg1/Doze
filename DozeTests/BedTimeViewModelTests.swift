@@ -114,6 +114,13 @@ struct BedTimeViewModelTests {
         #expect(viewModel.bedTimeParts == ClockFormatter.TimeParts(hour: "11", minute: "15", period: "PM"))
     }
 
+    @Test("Wake-up time is split into parts too, so it can be the hero")
+    func wakeUpTimeParts() {
+        let viewModel = makeViewModel(now: date(hour: 21, minute: 0))
+
+        #expect(viewModel.wakeUpTimeParts == ClockFormatter.TimeParts(hour: "7", minute: "00", period: "AM"))
+    }
+
     @Test("A 24-hour locale has no period")
     func timePartsTwentyFourHour() {
         let viewModel = makeViewModel(now: date(hour: 21, minute: 0), locale: Locale(identifier: "en_GB"))

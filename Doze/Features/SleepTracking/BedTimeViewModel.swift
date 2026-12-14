@@ -63,6 +63,8 @@ final class BedTimeViewModel {
 
     var wakeUpTimeText: String { clock.text(wakeUpTime) }
 
+    var wakeUpTimeParts: ClockFormatter.TimeParts { clock.parts(wakeUpTime) }
+
     /// Sleep time for the selected cycles, without latency, e.g. "7 h 30 min".
     var sleepDurationText: String {
         ClockFormatter.duration(minutes: selectedCycles * calculator.dreamCycleMinutes)
