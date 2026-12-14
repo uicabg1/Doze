@@ -98,6 +98,7 @@ struct WakeUpView: View {
             CycleArcView(
                 cycles: Binding(get: { viewModel.selectedCycles }, set: { viewModel.select(cycles: $0) }),
                 range: (viewModel.availableCycles.first ?? 0)...(viewModel.availableCycles.last ?? 7),
+                theme: .dawn,
                 accessibilityHint: "wake up at \(viewModel.wakeUpTimeText)"
             )
             .frame(maxWidth: 300)

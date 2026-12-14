@@ -35,7 +35,7 @@ struct DawnAmbience: View {
     private func drawStars(in context: inout GraphicsContext, sky: CGSize, time: Double) {
         for (index, star) in model.stars.enumerated() {
             let center = CGPoint(x: star.x * sky.width, y: star.y * sky.height)
-            let path = AmbienceShapes.fourPointStar(center: center, radius: star.size / 2)
+            let path = EngravedShapes.fourPointStar(center: center, radius: star.size / 2)
             context.fill(path, with: .color(.dozeGoldLight.opacity(model.starOpacity(index: index, at: time))))
         }
     }
@@ -91,7 +91,7 @@ struct SunBeams: View {
                     let angle = Angle.degrees(beam.angle + model.beamSway(index: index, at: time))
                     let length = beam.length * size.width
                     let path = AmbienceShapes.wedge(from: origin, angle: angle, length: length, spread: .degrees(5))
-                    let tip = AmbienceShapes.point(from: origin, angle: angle, distance: length)
+                    let tip = EngravedShapes.point(from: origin, angle: angle, distance: length)
                     let opacity = model.beamOpacity(index: index, at: time)
                     context.fill(
                         path,
@@ -115,28 +115,6 @@ private enum AmbienceTime {
 }
 
 private enum AmbienceShapes {
-    /// Point at `distance` from `origin`; angle 0 points straight up.
-    static func point(from origin: CGPoint, angle: Angle, distance: Double) -> CGPoint {
-        CGPoint(
-            x: origin.x + sin(angle.radians) * distance,
-            y: origin.y - cos(angle.radians) * distance
-        )
-    }
-
-    /// Engraving-style star: four long points with a narrow waist.
-    static func fourPointStar(center: CGPoint, radius: Double) -> Path {
-        let waist = radius * 0.28
-        var path = Path()
-        for step in 0..<8 {
-            let distance = step.isMultiple(of: 2) ? radius : waist
-            let angle = Angle.degrees(Double(step) * 45)
-            let point = point(from: center, angle: angle, distance: distance)
-            if step == 0 { path.move(to: point) } else { path.addLine(to: point) }
-        }
-        path.closeSubpath()
-        return path
-    }
-
     /// A bird seen from afar: two thin curved strokes meeting in a "v".
     static func bird(center: CGPoint, span: Double, lift: Double) -> Path {
         var path = Path()
@@ -153,8 +131,8 @@ private enum AmbienceShapes {
     static func wedge(from origin: CGPoint, angle: Angle, length: Double, spread: Angle) -> Path {
         var path = Path()
         path.move(to: origin)
-        path.addLine(to: point(from: origin, angle: angle - spread / 2, distance: length))
-        path.addLine(to: point(from: origin, angle: angle + spread / 2, distance: length))
+        path.addLine(to: EngravedShapes.point(from: origin, angle: angle - spread / 2, distance: length))
+        path.addLine(to: EngravedShapes.point(from: origin, angle: angle + spread / 2, distance: length))
         path.closeSubpath()
         return path
     }

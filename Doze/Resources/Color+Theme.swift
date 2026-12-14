@@ -61,6 +61,9 @@ extension ShapeStyle where Self == Color {
     /// Soft selection background (gold at 12%)
     static var dozeGoldWash: Color { dozeAccent.opacity(0.12) }
 
+    /// Softer moonlight gold from the moon illustration, for night themes (#E9C46A)
+    static var dozeMoonGold: Color { Color(red: 233/255, green: 196/255, blue: 106/255) }
+
     // MARK: Text
 
     /// Titles, values and body (#F4F2EC)
