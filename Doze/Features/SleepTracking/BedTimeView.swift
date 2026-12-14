@@ -74,7 +74,7 @@ struct BedTimeView: View {
                 .frame(height: 1)
                 .accessibilityHidden(true)
 
-            Spacer(minLength: 0)
+            Spacer(minLength: DozeSpacing.l)
 
             // What you set is the hero (the wake-up time); the answer sits right under it.
             HeroLabel("WAKE UP AT")
@@ -110,10 +110,14 @@ struct BedTimeView: View {
                 PassedHint(cyclesThatFit: viewModel.cyclesThatStillFit) { cycles in
                     withAnimation(reduceMotion ? .dozeReduced : .dozeSmooth) { viewModel.select(cycles: cycles) }
                 }
+                // Count only the visible text in the layout, so the block stays optically
+                // centered; the 44 pt touch area still overflows into the spacers.
+                .padding(.vertical, -DozeSpacing.m)
+                .padding(.top, DozeSpacing.s)
                 .transition(.opacity)
             }
 
-            Spacer(minLength: DozeSpacing.xl)
+            Spacer(minLength: DozeSpacing.l)
 
             CycleArcView(
                 cycles: Binding(get: { viewModel.selectedCycles }, set: { viewModel.select(cycles: $0) }),

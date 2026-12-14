@@ -73,7 +73,7 @@ struct WakeUpView: View {
 
             // Equal spacers keep the time block centered between sun and arc. When the
             // Reset line appears the block grows, so the time rises a little to make room.
-            Spacer(minLength: 0)
+            Spacer(minLength: DozeSpacing.l)
 
             HeroLabel("SET YOUR ALARM FOR")
 
@@ -99,10 +99,14 @@ struct WakeUpView: View {
                 ResetToNowButton(bedTime: viewModel.bedTimeText) {
                     withAnimation(reduceMotion ? .dozeReduced : .dozeSmooth) { viewModel.resetToNow() }
                 }
+                // Count only the visible text in the layout, so the block stays optically
+                // centered; the 44 pt touch area still overflows into the spacers.
+                .padding(.vertical, -DozeSpacing.m)
+                .padding(.top, DozeSpacing.s)
                 .transition(.opacity)
             }
 
-            Spacer(minLength: DozeSpacing.xl)
+            Spacer(minLength: DozeSpacing.l)
 
             CycleArcView(
                 cycles: Binding(get: { viewModel.selectedCycles }, set: { viewModel.select(cycles: $0) }),
