@@ -197,4 +197,23 @@ struct EditNightViewModelTests {
 
         #expect(try allRecords().isEmpty)
     }
+
+    func preferences(latency: Int, plan: Int) -> SleepPreferences {
+        let suite = "Preferences.\(UUID().uuidString)"
+        let preferences = SleepPreferences(defaults: UserDefaults(suiteName: suite)!)
+        preferences.latencyMinutes = latency
+        preferences.planCycles = plan
+        return preferences
+    }
+
+    @Test("A night added by hand follows Settings: its plan and its latency")
+    func addingUsesSettings() {
+        let viewModel = EditNightViewModel(
+            record: nil, day: date(day: 12, hour: 0), preferences: preferences(latency: 30, plan: 4),
+            locale: locale, timeZone: utc, defaults: defaults
+        )
+        #expect(viewModel.wakeTime == date(day: 12, hour: 7))
+        #expect(viewModel.bedTime == date(day: 12, hour: 0, minute: 30))
+        #expect(viewModel.latencyMinutes == 30)
+    }
 }

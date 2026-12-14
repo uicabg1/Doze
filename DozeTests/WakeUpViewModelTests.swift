@@ -220,4 +220,25 @@ struct WakeUpViewModelTests {
 
         #expect(viewModel.bedTime == date(hour: 0, minute: 30, day: 13))
     }
+
+    func preferences(latency: Int, plan: Int) -> SleepPreferences {
+        let suite = "Preferences.\(UUID().uuidString)"
+        let preferences = SleepPreferences(defaults: UserDefaults(suiteName: suite)!)
+        preferences.latencyMinutes = latency
+        preferences.planCycles = plan
+        return preferences
+    }
+
+    @Test("Settings decide the latency and the cycles it opens with, and a change shows up right away")
+    func usesSettings() {
+        let settings = preferences(latency: 30, plan: 6)
+        let viewModel = WakeUpViewModel(now: date(hour: 23, minute: 0), preferences: settings, locale: locale, timeZone: utc)
+
+        #expect(viewModel.selectedCycles == 6)
+        #expect(viewModel.wakeUpTime == date(hour: 8, minute: 30, day: 13))
+
+        settings.latencyMinutes = 10
+        #expect(viewModel.wakeUpTime == date(hour: 8, minute: 10, day: 13))
+        #expect(viewModel.planCycles == 6)
+    }
 }

@@ -86,7 +86,8 @@ private struct SwipeSteps: ViewModifier {
     }
 }
 
-private extension View {
+extension View {
+    /// Vertical swipe in whole steps (up is positive), the hidden gesture of every hero number.
     func swipeSteps(stepLength: CGFloat = DozeSpacing.xl, onStep: @escaping (Int) -> Void) -> some View {
         modifier(SwipeSteps(stepLength: stepLength, onStep: onStep))
     }

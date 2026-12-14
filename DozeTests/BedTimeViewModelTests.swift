@@ -251,4 +251,23 @@ struct BedTimeViewModelTests {
         #expect(viewModel.bedTimeHasPassed)
         #expect(viewModel.cyclesThatStillFit == 4)
     }
+
+    func preferences(latency: Int, plan: Int) -> SleepPreferences {
+        let suite = "Preferences.\(UUID().uuidString)"
+        let preferences = SleepPreferences(defaults: UserDefaults(suiteName: suite)!)
+        preferences.latencyMinutes = latency
+        preferences.planCycles = plan
+        return preferences
+    }
+
+    @Test("Settings decide the latency and the cycles it opens with")
+    func usesSettings() {
+        let settings = preferences(latency: 30, plan: 4)
+        let viewModel = BedTimeViewModel(now: date(hour: 21, minute: 0), preferences: settings, locale: locale, timeZone: utc, defaults: defaults)
+
+        #expect(viewModel.selectedCycles == 4)
+        // Wake up at 7:00 → 4 cycles (6 h) and 30 min before: 12:30 a.m.
+        #expect(viewModel.bedTime == date(hour: 0, minute: 30, day: 13))
+        #expect(viewModel.planCycles == 4)
+    }
 }

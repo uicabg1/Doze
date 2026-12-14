@@ -15,24 +15,32 @@ final class WakeUpViewModel {
 
     /// Cycle counts the user can pick, in ascending order.
     let availableCycles = Array(0...7)
-    let latencyMinutes: Int
+    /// Minutes to fall asleep: fixed if given at init (tests), otherwise from Settings.
+    var latencyMinutes: Int { fixedLatency ?? preferences.latencyMinutes }
+    /// The cycles you usually plan, from Settings.
+    var planCycles: Int { preferences.planCycles }
 
-    private(set) var selectedCycles: Int = 5
+    private(set) var selectedCycles: Int
     private(set) var bedTime: Date
     /// `true` while the bedtime tracks the current time ("Now").
     private(set) var followsCurrentTime = true
 
     @ObservationIgnored private let calculator = SleepCalculator()
+    @ObservationIgnored private let fixedLatency: Int?
+    private let preferences: SleepPreferences
     @ObservationIgnored private let clock: ClockFormatter
 
     init(
         now: Date = .now,
-        latencyMinutes: Int = 15,
+        latencyMinutes: Int? = nil,
+        preferences: SleepPreferences? = nil,
         locale: Locale = .autoupdatingCurrent,
         timeZone: TimeZone = .autoupdatingCurrent
     ) {
         self.bedTime = now
-        self.latencyMinutes = latencyMinutes
+        self.fixedLatency = latencyMinutes
+        self.preferences = preferences ?? .shared
+        self.selectedCycles = self.preferences.planCycles
         self.clock = ClockFormatter(locale: locale, timeZone: timeZone)
     }
 

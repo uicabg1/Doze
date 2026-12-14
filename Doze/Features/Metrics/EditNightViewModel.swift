@@ -39,7 +39,8 @@ final class EditNightViewModel {
     init(
         record: SleepRecord?,
         day: Date,
-        latencyMinutes: Int = 15,
+        latencyMinutes: Int? = nil,
+        preferences: SleepPreferences? = nil,
         locale: Locale = .autoupdatingCurrent,
         timeZone: TimeZone = .autoupdatingCurrent,
         defaults: UserDefaults = .standard
@@ -63,13 +64,15 @@ final class EditNightViewModel {
             energy = EnergyLevel(rawValue: record.energyLevel)
             note = record.note ?? ""
         } else {
-            // A night never logged: the remembered wake-up time on that day, 5 cycles before it.
+            // A night never logged: the remembered wake-up time on that day, your usual plan before it.
             let minutes = defaults.object(forKey: BedTimeViewModel.wakeUpMinutesKey) as? Int
                 ?? BedTimeViewModel.defaultWakeUpMinutes
             let wake = calendar.date(byAdding: .minute, value: minutes, to: self.day) ?? self.day
             wakeTime = wake
-            bedTime = SleepCalculator().bedTime(for: wake, cycles: LogsViewModel.planCycles, latencyMinutes: latencyMinutes)
-            self.latencyMinutes = latencyMinutes
+            let preferences = preferences ?? .shared
+            let latency = latencyMinutes ?? preferences.latencyMinutes
+            bedTime = SleepCalculator().bedTime(for: wake, cycles: preferences.planCycles, latencyMinutes: latency)
+            self.latencyMinutes = latency
             energy = nil
             note = ""
         }

@@ -110,6 +110,39 @@ struct SleepLogStore {
         return record
     }
 
+    struct ImportSummary: Equatable {
+        let imported: Int
+        /// Rows for a day that already had a night (here or earlier in the file).
+        let alreadyHere: Int
+    }
+
+    /// Adds the nights from an exported file. A day that already has a night keeps it,
+    /// so importing the same file twice changes nothing.
+    @discardableResult
+    func importNights(_ nights: [SleepRecordCSV.Night]) throws -> ImportSummary {
+        var takenDays = Set(try allRecords().map { calendar.startOfDay(for: $0.wakeTime) })
+        var imported = 0
+        for night in nights {
+            guard takenDays.insert(calendar.startOfDay(for: night.wakeTime)).inserted else { continue }
+            context.insert(SleepRecord(
+                bedTime: night.bedTime,
+                wakeTime: night.wakeTime,
+                energyLevel: night.energy.rawValue,
+                note: Self.clean(night.note),
+                sleepLatencyMinutes: night.latencyMinutes
+            ))
+            imported += 1
+        }
+        try context.save()
+        return ImportSummary(imported: imported, alreadyHere: nights.count - imported)
+    }
+
+    func deleteAll() throws {
+        // One by one: a batch delete skips records inserted but not saved yet.
+        for record in try allRecords() { context.delete(record) }
+        try context.save()
+    }
+
     /// A note without spaces around it; blank becomes no note.
     private static func clean(_ note: String?) -> String? {
         let trimmed = note?.trimmingCharacters(in: .whitespacesAndNewlines)

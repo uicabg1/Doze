@@ -51,6 +51,10 @@ struct BedTimeView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { viewModel.refresh() }
         }
+        // A new plan in Settings becomes the cycles the arc shows.
+        .onChange(of: viewModel.planCycles) { _, cycles in
+            viewModel.select(cycles: cycles)
+        }
     }
 
     private var content: some View {
