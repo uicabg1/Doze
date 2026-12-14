@@ -102,6 +102,10 @@ struct WeekSleepChart: View {
                     .gesture(scrub(proxy: proxy, geometry: geometry))
             }
         }
+        // The highlight moves without animating: Swift Charts flickers when it animates a mark's
+        // color (the old bar flashes gold again), and the axis letters can't animate anyway.
+        // The hero above carries the motion.
+        .transaction { $0.animation = nil }
         // Axis labels stay small so they never overlap; the hero and the rows carry the values.
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .frame(height: Self.height)
