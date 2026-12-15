@@ -440,6 +440,7 @@ private struct EmptyLogs: View {
     }
 }
 
+#if DEBUG
 #Preview("With nights") {
     let container = try! ModelContainer(for: SleepRecord.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
     SampleNights.full.insert(into: container.mainContext)
@@ -447,6 +448,7 @@ private struct EmptyLogs: View {
         .modelContainer(container)
         .preferredColorScheme(.dark)
 }
+#endif
 
 #Preview("Empty") {
     LogsView()
