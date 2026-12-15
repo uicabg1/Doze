@@ -110,6 +110,29 @@ struct SleepLogStore {
         return record
     }
 
+    /// Logs the night you confirmed from the alarm ("I'm up"). Updates that day's times
+    /// if it was already logged (keeping its rating, note and latency), or creates it
+    /// unrated so Energy can rate it.
+    @discardableResult
+    func saveWakeUp(bedTime: Date, wakeTime: Date, latencyMinutes: Int) throws -> SleepRecord {
+        let record: SleepRecord
+        if let existing = try self.record(wokeUpOn: wakeTime) {
+            existing.bedTime = bedTime
+            existing.wakeTime = wakeTime
+            record = existing
+        } else {
+            record = SleepRecord(
+                bedTime: bedTime,
+                wakeTime: wakeTime,
+                energyLevel: EnergyLevel.unrated,
+                sleepLatencyMinutes: latencyMinutes
+            )
+            context.insert(record)
+        }
+        try context.save()
+        return record
+    }
+
     struct ImportSummary: Equatable {
         let imported: Int
         /// Rows for a day that already had a night (here or earlier in the file).
@@ -127,7 +150,7 @@ struct SleepLogStore {
             context.insert(SleepRecord(
                 bedTime: night.bedTime,
                 wakeTime: night.wakeTime,
-                energyLevel: night.energy.rawValue,
+                energyLevel: night.energy?.rawValue ?? EnergyLevel.unrated,
                 note: Self.clean(night.note),
                 sleepLatencyMinutes: night.latencyMinutes
             ))

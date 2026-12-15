@@ -8,8 +8,10 @@
 import Foundation
 
     class SleepMetrics {
-    func averageEnergyLevel(records: [SleepRecord]) -> Double { // $0 -> Shorthand argument name of first value = 0.0
-        return records.isEmpty ? 0.0 : records.reduce(0.0, { $0 + Double($1.energyLevel) }) / Double(records.count)
+    /// Average of the rated nights; unrated ones (logged from the alarm) don't count.
+    func averageEnergyLevel(records: [SleepRecord]) -> Double {
+        let rated = records.filter { $0.energyLevel != EnergyLevel.unrated }
+        return rated.isEmpty ? 0.0 : rated.reduce(0.0, { $0 + Double($1.energyLevel) }) / Double(rated.count)
     }
     
     func averageSleepDuration(records: [SleepRecord]) -> Double {

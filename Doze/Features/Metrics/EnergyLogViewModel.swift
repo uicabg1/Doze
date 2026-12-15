@@ -80,13 +80,14 @@ final class EnergyLogViewModel {
 
     var canSave: Bool { selectedLevel != nil && entry != saved }
 
-    /// "Save" before today's first save, "Saved" while nothing changed, then "Update".
+    /// "Save" until today's night has a rating (it may be logged unrated from the alarm),
+    /// "Saved" while nothing changed, then "Update".
     var buttonTitle: String {
-        guard saved != nil else { return "Save" }
+        guard let saved, saved.level != nil else { return "Save" }
         return entry == saved ? "Saved" : "Update"
     }
 
-    var isSaved: Bool { saved != nil && entry == saved }
+    var isSaved: Bool { saved?.level != nil && entry == saved }
 
     // MARK: Intents
 

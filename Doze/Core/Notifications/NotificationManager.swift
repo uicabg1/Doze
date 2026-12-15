@@ -8,154 +8,193 @@
 import Foundation
 import UserNotifications
 
-/// Manages local notifications, user authorization requests, interactive notification categories,
-/// and schedules or cancels wake-up alerts for the application
-class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
-    let notificationCenter = UNUserNotificationCenter.current()
-    
-    /// Callback closure executed when the user confirms waking up via the interactive notification action
-    /// Passes the newly constructed `SleepRecord` back to the listener
-    var onSleepRecordConfirmed: ((SleepRecord) -> Void)?
-    
-    /// Initializes the `NotificationManager`, configures itself as the system notification delegate,
-    /// and registers interactive notification categories
-    override init() {
-        // 1. Initialize NSObject base class
-        super.init()
-        // 2. Assign self as delegate to capture user interactions with notifications
-        notificationCenter.delegate = self
-        // 3. Register interactive categories and actions with the system
-        interactiveNotifications()
+/// What `NotificationManager` needs from `UNUserNotificationCenter`, so tests can use a
+/// fake one (no permission dialog, no system state).
+protocol NotificationScheduling: AnyObject {
+    var delegate: (any UNUserNotificationCenterDelegate)? { get set }
+    func authorizationStatus() async -> UNAuthorizationStatus
+    func requestAuthorization(options: UNAuthorizationOptions) async throws -> Bool
+    func add(_ request: UNNotificationRequest) async throws
+    func removePendingNotificationRequests(withIdentifiers identifiers: [String])
+    func removeDeliveredNotifications(withIdentifiers identifiers: [String])
+    func setNotificationCategories(_ categories: Set<UNNotificationCategory>)
+}
+
+extension UNUserNotificationCenter: NotificationScheduling {
+    func authorizationStatus() async -> UNAuthorizationStatus {
+        await notificationSettings().authorizationStatus
     }
-    
-    /// Requests permission from the user to display local alerts and play notification sounds
-    /// - Returns: A Boolean value indicating whether authorization was granted by the user (`true`) or denied/failed (`false`)
-    func askPermission() async -> Bool { // Async use when some function is going to take long time to confirm
-        do {
-            // 1. Request alert and sound permissions from UNUserNotificationCenter
-            let authorized = try await notificationCenter.requestAuthorization(options: [.alert, .sound])
-            // 2. Return authorization status
-            return authorized
-        } catch {
-            // 3. Catch and log system errors if request fails
-            print("System error while asking permission: \(error.localizedDescription)")
-            return false
+}
+
+/// Schedules the wake-up alarm (and its two repeats) and the bedtime reminder as local
+/// notifications (ADR-004, ADR-006), and turns "I'm up" into the night to log.
+final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
+    static let wakeUpCategory = "WAKE_UP_CATEGORY"
+    static let confirmAction = "IM_UP_ACTION"
+    /// The alarm and its repeats, in the order they ring.
+    static let wakeUpIdentifiers = ["WAKE_UP_ALARM", "WAKE_UP_ALARM_2", "WAKE_UP_ALARM_3"]
+    static let bedtimeReminderIdentifier = "BEDTIME_REMINDER"
+    static let allIdentifiers = wakeUpIdentifiers + [bedtimeReminderIdentifier]
+    /// Minutes after the wake-up time at which each alarm rings.
+    static let repeatOffsets = [0, 5, 10]
+
+    private enum PayloadKey {
+        static let bedTime = "bedTime"
+        static let latency = "sleepLatencyMinutes"
+    }
+
+    /// Called on the main actor when you confirm you're up.
+    var onWakeUpConfirmed: ((WakeUpConfirmation) -> Void)?
+
+    private let center: any NotificationScheduling
+    private let clock: ClockFormatter
+    private let calendar: Calendar
+
+    init(
+        center: any NotificationScheduling = UNUserNotificationCenter.current(),
+        locale: Locale = .autoupdatingCurrent,
+        timeZone: TimeZone = .autoupdatingCurrent
+    ) {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        self.calendar = calendar
+        self.center = center
+        self.clock = ClockFormatter(locale: locale, timeZone: timeZone)
+        super.init()
+        let imUp = UNNotificationAction(identifier: Self.confirmAction, title: "I'm up", options: .foreground)
+        center.setNotificationCategories([
+            UNNotificationCategory(identifier: Self.wakeUpCategory, actions: [imUp], intentIdentifiers: [], options: [])
+        ])
+    }
+
+    /// Receives the answers to notifications. Call it while the app launches, before
+    /// the system delivers the response that launched it.
+    func becomeDelegate() {
+        center.delegate = self
+    }
+
+    // MARK: Permission
+
+    func authorizationStatus() async -> UNAuthorizationStatus {
+        await center.authorizationStatus()
+    }
+
+    func requestAuthorization() async -> Bool {
+        (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
+    }
+
+    // MARK: Scheduling
+
+    /// Replaces any alarm with `plan`: the alarm at its wake-up minute plus two repeats,
+    /// and, if asked for and still ahead, the reminder at the bedtime.
+    func schedule(_ plan: AlarmPlan, now: Date = .now) async throws {
+        cancelAll()
+        let wakeMinute = AlarmPlan.minute(of: plan.wakeTime)
+        let payload: [String: Any] = [
+            PayloadKey.bedTime: plan.bedTime.timeIntervalSinceReferenceDate,
+            PayloadKey.latency: plan.latencyMinutes
+        ]
+
+        for (index, identifier) in Self.wakeUpIdentifiers.enumerated() {
+            let content = UNMutableNotificationContent()
+            content.title = index == 0 ? "Good morning" : "Still in bed?"
+            content.body = index == 0
+                ? "\(Self.cycles(plan.cycles)) done. Tap “I'm up” once you're out of bed."
+                : "Tap “I'm up” and your night is logged."
+            content.sound = .default
+            content.categoryIdentifier = Self.wakeUpCategory
+            content.userInfo = payload
+            let fireDate = wakeMinute.addingTimeInterval(TimeInterval(Self.repeatOffsets[index] * 60))
+            try await center.add(request(identifier, content: content, at: fireDate))
+        }
+
+        let bedMinute = AlarmPlan.minute(of: plan.bedTime)
+        if plan.includesBedtimeReminder, bedMinute > now {
+            let content = UNMutableNotificationContent()
+            content.title = "Time to wind down"
+            content.body = "Bed now gets you \(Self.cycles(plan.cycles)) by \(clock.text(plan.wakeTime))."
+            content.sound = .default
+            try await center.add(request(Self.bedtimeReminderIdentifier, content: content, at: bedMinute))
         }
     }
-    
-    /// Configures and registers interactive notification categories and action buttons with the system
-    func interactiveNotifications() {
-        // 1. Create action button for wake-up confirmation
-        let button = UNNotificationAction.init(
-            identifier: "YES_ACTION",
-            title: "Si, ya me levante",
-            options: .foreground
-        )
-        
-        // 2. Create notification category containing the action button
-        let eventCategory = UNNotificationCategory.init(
-            identifier: "EVENT_YES_ACTION_CATEGORY",
-            actions: [button],
-            intentIdentifiers: [],
-            options: []
-        )
-        
-        // 3. Register category with the notification center
-        notificationCenter.setNotificationCategories([eventCategory])
+
+    /// Removes the alarm, its repeats and the reminder, pending or already delivered.
+    func cancelAll() {
+        center.removePendingNotificationRequests(withIdentifiers: Self.allIdentifiers)
+        center.removeDeliveredNotifications(withIdentifiers: Self.allIdentifiers)
     }
-    
-    /// Delegate method invoked by iOS when a user interacts with a delivered notification or action button.
-    /// - Parameters:
-    ///   - center: The notification center delivering the response
-    ///   - response: The user's response object containing action identifiers and notification payload
-    ///   - completionHandler: A completion block to execute once response handling is finished
-    func userNotificationCenter(
+
+    private func request(_ identifier: String, content: UNNotificationContent, at date: Date) -> UNNotificationRequest {
+        let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+        return UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
+    }
+
+    private static func cycles(_ count: Int) -> String {
+        count == 1 ? "1 cycle" : "\(count) cycles"
+    }
+
+    // MARK: Confirmation
+
+    /// The night to log, if this answer means you're up: "I'm up", or tapping one of the
+    /// alarms. Dismissing it, or tapping the bedtime reminder, isn't.
+    nonisolated static func confirmation(
+        actionIdentifier: String,
+        requestIdentifier: String,
+        userInfo: [AnyHashable: Any],
+        at now: Date
+    ) -> WakeUpConfirmation? {
+        guard wakeUpIdentifiers.contains(requestIdentifier),
+              actionIdentifier == confirmAction || actionIdentifier == UNNotificationDefaultActionIdentifier,
+              let bedTime = userInfo[PayloadKey.bedTime] as? TimeInterval,
+              let latency = userInfo[PayloadKey.latency] as? Int
+        else { return nil }
+        return WakeUpConfirmation(
+            bedTime: Date(timeIntervalSinceReferenceDate: bedTime),
+            wakeTime: now,
+            latencyMinutes: latency
+        )
+    }
+
+    /// You're up: the repeats still to come are cancelled and the night is handed over.
+    func handle(_ confirmation: WakeUpConfirmation) {
+        center.removePendingNotificationRequests(withIdentifiers: Self.wakeUpIdentifiers)
+        center.removeDeliveredNotifications(withIdentifiers: Self.wakeUpIdentifiers)
+        onWakeUpConfirmed?(confirmation)
+    }
+
+    // MARK: UNUserNotificationCenterDelegate
+
+    // The completion-handler versions, finished on the main thread: with the async ones
+    // UIKit finishes the response off the main thread and aborts the app (seen on
+    // "I'm up" with the app in the background).
+
+    nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        // 1. Extract action identifier and userInfo dictionary from notification payload
-        let actionID = response.actionIdentifier
-        let userInfo = response.notification.request.content.userInfo as? [String : Any] ?? [:]
-        // 1.1 Delegate the process to the notification helper
-        processNotificationResponse(actionIdentifier: actionID, userInfo: userInfo)
-        // 2. Check if user pressed the confirmation action button ("YES_ACTION")
-        if actionID == "YES_ACTION" {
-            // 3. Safely unwrap metadata passed in userInfo payload
-            if let sleepLatencyMinutes = userInfo["sleepLatencyMinutes"] as? Int,
-               let bedTime = userInfo["bedTime"] as? Date {
-                    // 4. Instantiate a new SleepRecord using payload data and current timestamp as wakeTime
-                    let sleepRecord = SleepRecord(
-                        bedTime: bedTime,
-                        wakeTime: Date(),
-                        energyLevel: 3,
-                        note: nil,
-                        sleepLatencyMinutes: sleepLatencyMinutes
-                    )
-                
-                    // 5. Trigger callback listener passing the created SleepRecord
-                    onSleepRecordConfirmed?(sleepRecord)
-                }
-        }
-        // 6. Call system completion handler to signal processing completion
-        completionHandler()
-    }
-    
-    /// Schedules a local wake-up notification for a specific target time with attached metadata
-    /// - Parameters:
-    ///   - wakeTime: The target date and time when the wake-up alarm should trigger
-    ///   - bedTime: The date and time when the user planned to go to sleep
-    ///   - sleepLatencyMinutes: The estimated latency in minutes it takes for the user to fall asleep
-    /// - Throws: An error if adding the notification request to `UNUserNotificationCenter` fails
-    func scheduleWakeUpNotification(at wakeTime: Date, bedTime: Date, sleepLatencyMinutes: Int) async throws {
-        // 1. Create mutable notification content and attach metadata payload to userInfo
-        let notificationContent = UNMutableNotificationContent()
-        notificationContent.userInfo = ["bedTime": bedTime, "sleepLatencyMinutes": sleepLatencyMinutes]
-        // 2. Configure category identifier, message body, and default sound
-        notificationContent.categoryIdentifier = "EVENT_YES_ACTION_CATEGORY"
-        notificationContent.body = "Ya estás despierto?"
-        notificationContent.sound = .default
-        
-        // 3. Extract hour and minute components from target wakeTime
-        let components = Calendar.current.dateComponents([.hour, .minute], from: wakeTime)
-        // 4. Create calendar notification trigger (non-repeating)
-        let notificationTrigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
-        // 5. Package notification request with unique identifier, content, and calendar trigger
-        let notificationRequest = UNNotificationRequest(identifier: "WAKE_UP_ALARM", content: notificationContent, trigger: notificationTrigger)
-        
-        // 6. Schedule notification request with system notification center
-        try await notificationCenter.add(notificationRequest)
-    }
-    
-    /// Cancels all pending local notification requests scheduled by the application
-    func cancelNotifications() {
-        // 1. Remove all pending notification requests from notification center
-        notificationCenter.removeAllPendingNotificationRequests()
-    }
-    
-    /// Processes notification action response metadata and triggers the confirmation callback if applicable.
-    /// - Parameters:
-    ///   - actionIdentifier: The identifier of the action triggered by the user.
-    ///   - userInfo: The payload dictionary containing sleep metadata (`bedTime`, `sleepLatencyMinutes`).
-    func processNotificationResponse(actionIdentifier: String, userInfo: [String: Any]) {
-        // 1. Verify if action matches the expected YES_ACTION
-        if actionIdentifier == "YES_ACTION" {
-            // 2. Unpack metadata using optional binding and downcasting
-            if let sleepLatencyMinutes = userInfo["sleepLatencyMinutes"] as? Int,
-               let bedTime = userInfo["bedTime"] as? Date {
-                
-                // 3. Create the SleepRecord model
-                let sleepRecord = SleepRecord(
-                    bedTime: bedTime,
-                    wakeTime: Date(),
-                    energyLevel: 3,
-                    note: nil,
-                    sleepLatencyMinutes: sleepLatencyMinutes
-                )
-                
-                // 4. Trigger callback safely via optional chaining
-                onSleepRecordConfirmed?(sleepRecord)
+        let confirmation = Self.confirmation(
+            actionIdentifier: response.actionIdentifier,
+            requestIdentifier: response.notification.request.identifier,
+            userInfo: response.notification.request.content.userInfo,
+            at: .now
+        )
+        nonisolated(unsafe) let finish = completionHandler
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                if let confirmation { self.handle(confirmation) }
             }
+            finish()
         }
+    }
+
+    /// Shows the alarm and the reminder even while Doze is open.
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        completionHandler([.banner, .list, .sound])
     }
 }

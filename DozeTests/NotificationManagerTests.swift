@@ -6,85 +6,188 @@
 //
 
 import Testing
+import Foundation
 import UserNotifications
 @testable import Doze
 
-/// Test suite for validating notification category registration, alarm scheduling,
-/// cancellation, and response callback handling in `NotificationManager`.
+/// Scheduling, replacing and confirming the wake-up alarm and the bedtime reminder,
+/// against a fake center (no permission dialog, no system state).
+@MainActor
 struct NotificationManagerTests {
-    let manager = NotificationManager()
-    let now = Date()
-    
-    @Test("Verify the inactive category registry")
-    func inactiveCategoryRegistry() async throws {
-        let categories = await manager.notificationCenter.notificationCategories()
-        
-        // Assert that category identifier and embedded action identifier match expected registered values
-        #expect(categories.contains(where: {
-            $0.identifier == "EVENT_YES_ACTION_CATEGORY" && $0.actions.contains(where: { $0.identifier == "YES_ACTION" })
-        }))
+    let utc = TimeZone(identifier: "UTC")!
+    let center = FakeNotificationCenter()
+    let manager: NotificationManager
+
+    init() {
+        manager = NotificationManager(center: center, locale: Locale(identifier: "en_US"), timeZone: utc)
     }
-    
-    @Test("Verifiy the alarm programming")
-    func programAlarm() async throws {
-        // 1. Request system permissions to allow local notifications
-        _ = await manager.askPermission()
-        // 2. Schedule wake-up alarm set one hour into the future
-        try await manager.scheduleWakeUpNotification(at: now.addingTimeInterval(3600), bedTime: now, sleepLatencyMinutes: 15)
-        // 3. Fetch pending notification requests from notification center
-        let requests = await manager.notificationCenter.pendingNotificationRequests()
-        // 4. Unwrap the expected request or fail test execution if missing
-        let request = try #require(requests.first(where: {$0.identifier == "WAKE_UP_ALARM"}))
-        
-        // 5. Verify category identifier on notification content
-        #expect(request.content.categoryIdentifier == "EVENT_YES_ACTION_CATEGORY")
-        // 6. Verify latency payload stored in userInfo dictionary
-        if let latency = request.content.userInfo["sleepLatencyMinutes"] as? Int {
-            #expect(latency == 15)
-        }
-        // 7. Verify bedtime timestamp stored in userInfo with sub-second precision tolerance
-        if let bedTime = request.content.userInfo["bedTime"] as? Date {
-            #expect(abs(bedTime.timeIntervalSince(now)) < 1.0)
+
+    var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = utc
+        return calendar
+    }
+
+    func date(day: Int, hour: Int, minute: Int = 0, second: Int = 0) -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute, second: second))!
+    }
+
+    func plan(bedtimeReminder: Bool = false, wakeSecond: Int = 0) -> AlarmPlan {
+        AlarmPlan(
+            wakeTime: date(day: 15, hour: 7, minute: 0, second: wakeSecond),
+            bedTime: date(day: 14, hour: 23, minute: 15),
+            latencyMinutes: 15,
+            cycles: 5,
+            includesBedtimeReminder: bedtimeReminder
+        )
+    }
+
+    func normalized(_ text: String) -> String {
+        text.replacingOccurrences(of: "\u{202F}", with: " ")
+    }
+
+    // MARK: Category
+
+    @Test("The wake-up category has an \"I'm up\" button that opens the app")
+    func registersCategory() throws {
+        let category = try #require(center.categories.first { $0.identifier == NotificationManager.wakeUpCategory })
+        let action = try #require(category.actions.first)
+        #expect(action.identifier == NotificationManager.confirmAction)
+        #expect(action.title == "I'm up")
+        #expect(action.options.contains(.foreground))
+    }
+
+    // MARK: Scheduling
+
+    @Test("The alarm rings at the wake-up time and again 5 and 10 minutes later")
+    func schedulesAlarmAndRepeats() async throws {
+        try await manager.schedule(plan(), now: date(day: 14, hour: 23))
+
+        let fireDates = NotificationManager.wakeUpIdentifiers.map { center.fireDate(of: $0, calendar: calendar) }
+        #expect(fireDates == [date(day: 15, hour: 7), date(day: 15, hour: 7, minute: 5), date(day: 15, hour: 7, minute: 10)])
+        for identifier in NotificationManager.wakeUpIdentifiers {
+            #expect(center.request(identifier)?.content.categoryIdentifier == NotificationManager.wakeUpCategory)
         }
     }
-    
-    @Test("Verify the cancelation of notifications")
-    func cancelNotifications() async throws {
-        // 1. Authorize and schedule a notification request
-        _ = await manager.askPermission()
-        try await manager.scheduleWakeUpNotification(at: now.addingTimeInterval(3600), bedTime: now, sleepLatencyMinutes: 15)
-        // 2. Execute notification cancellation
-        await manager.cancelNotifications()
-        // 3. Fetch updated pending requests list
-        let requests = await manager.notificationCenter.pendingNotificationRequests()
-        
-        #expect(requests.isEmpty)
+
+    @Test("The alarm rings on the minute shown, without the seconds of \"now\"")
+    func dropsSeconds() async throws {
+        try await manager.schedule(plan(wakeSecond: 42), now: date(day: 14, hour: 23))
+        #expect(center.fireDate(of: NotificationManager.wakeUpIdentifiers[0], calendar: calendar) == date(day: 15, hour: 7))
     }
-    
-    @Test("Verify that the callback emits a correct SleepRecord")
-    @MainActor
-    func testSleepRecordCallbackEmitsRecord() async throws {
-        let expectedLatency = 15
-        let expectedBedTime = now
-        
-        // 1. Configure asynchronous confirmation expectation for callback invocation
-        await confirmation("The callback must recive YES_ACTION and instance a SleepRecord") { confirmRecord in
-            // 2. Attach callback listener and validate properties of emitted SleepRecord
-            manager.onSleepRecordConfirmed = { record in
-                #expect(record.sleepLatencyMinutes == expectedLatency)
-                #expect(record.energyLevel == 3)
-                #expect(record.bedTime == expectedBedTime)
-                confirmRecord()
-            }
-            
-            // 3. Construct simulated userInfo payload dictionary
-            let testUserInfo: [String: Any] = [
-                "bedTime": expectedBedTime,
-                "sleepLatencyMinutes": expectedLatency
-            ]
-            
-            // 4. Execute processing helper simulating notification interaction
-            manager.processNotificationResponse(actionIdentifier: "YES_ACTION", userInfo: testUserInfo)
-        }
+
+    @Test("The alarm speaks in Doze's voice and names the cycles")
+    func alarmCopy() async throws {
+        try await manager.schedule(plan(), now: date(day: 14, hour: 23))
+        let first = try #require(center.request(NotificationManager.wakeUpIdentifiers[0])?.content)
+        #expect(first.title == "Good morning")
+        #expect(first.body == "5 cycles done. Tap “I'm up” once you're out of bed.")
+        let repeated = try #require(center.request(NotificationManager.wakeUpIdentifiers[1])?.content)
+        #expect(repeated.title == "Still in bed?")
+    }
+
+    @Test("The alarm carries the bedtime and the latency, to log the night")
+    func alarmPayload() async throws {
+        try await manager.schedule(plan(), now: date(day: 14, hour: 23))
+        let info = try #require(center.request(NotificationManager.wakeUpIdentifiers[0])?.content.userInfo)
+        let confirmation = NotificationManager.confirmation(
+            actionIdentifier: NotificationManager.confirmAction,
+            requestIdentifier: NotificationManager.wakeUpIdentifiers[0],
+            userInfo: info,
+            at: date(day: 15, hour: 7, minute: 3)
+        )
+        #expect(confirmation == WakeUpConfirmation(
+            bedTime: date(day: 14, hour: 23, minute: 15),
+            wakeTime: date(day: 15, hour: 7, minute: 3),
+            latencyMinutes: 15
+        ))
+    }
+
+    @Test("Without a bedtime reminder only the alarm is scheduled")
+    func noReminderByDefault() async throws {
+        try await manager.schedule(plan(), now: date(day: 14, hour: 22))
+        #expect(center.request(NotificationManager.bedtimeReminderIdentifier) == nil)
+        #expect(center.pending.count == 3)
+    }
+
+    @Test("The bedtime reminder comes at the bedtime, saying when you'll wake up")
+    func schedulesBedtimeReminder() async throws {
+        try await manager.schedule(plan(bedtimeReminder: true), now: date(day: 14, hour: 22))
+
+        let identifier = NotificationManager.bedtimeReminderIdentifier
+        #expect(center.fireDate(of: identifier, calendar: calendar) == date(day: 14, hour: 23, minute: 15))
+        let content = try #require(center.request(identifier)?.content)
+        #expect(content.title == "Time to wind down")
+        #expect(normalized(content.body) == "Bed now gets you 5 cycles by 7:00 AM.")
+        #expect(content.categoryIdentifier.isEmpty)
+    }
+
+    @Test("A bedtime that already passed gets no reminder, but the alarm is still set")
+    func skipsPastReminder() async throws {
+        try await manager.schedule(plan(bedtimeReminder: true), now: date(day: 14, hour: 23, minute: 30))
+        #expect(center.request(NotificationManager.bedtimeReminderIdentifier) == nil)
+        #expect(center.pending.count == 3)
+    }
+
+    @Test("Scheduling again replaces the previous alarm: there is only one")
+    func replacesPreviousAlarm() async throws {
+        try await manager.schedule(plan(bedtimeReminder: true), now: date(day: 14, hour: 22))
+        let later = AlarmPlan(
+            wakeTime: date(day: 15, hour: 8), bedTime: date(day: 15, hour: 0, minute: 15),
+            latencyMinutes: 15, cycles: 5, includesBedtimeReminder: false
+        )
+        try await manager.schedule(later, now: date(day: 14, hour: 22))
+
+        #expect(center.pending.count == 3)
+        #expect(center.fireDate(of: NotificationManager.wakeUpIdentifiers[0], calendar: calendar) == date(day: 15, hour: 8))
+        #expect(center.request(NotificationManager.bedtimeReminderIdentifier) == nil)
+    }
+
+    @Test("Cancelling removes the pending and the delivered notifications")
+    func cancelsEverything() async throws {
+        try await manager.schedule(plan(bedtimeReminder: true), now: date(day: 14, hour: 22))
+        manager.cancelAll()
+        #expect(center.pending.isEmpty)
+        #expect(Set(center.removedDelivered) == Set(NotificationManager.allIdentifiers))
+    }
+
+    // MARK: Confirmation
+
+    @Test("\"I'm up\" or tapping the alarm confirms; dismissing it or tapping the reminder doesn't")
+    func whatConfirms() async throws {
+        try await manager.schedule(plan(), now: date(day: 14, hour: 23))
+        let info = try #require(center.request(NotificationManager.wakeUpIdentifiers[1])?.content.userInfo)
+        let alarm = NotificationManager.wakeUpIdentifiers[1]
+        let now = date(day: 15, hour: 7, minute: 6)
+
+        #expect(NotificationManager.confirmation(actionIdentifier: NotificationManager.confirmAction, requestIdentifier: alarm, userInfo: info, at: now) != nil)
+        #expect(NotificationManager.confirmation(actionIdentifier: UNNotificationDefaultActionIdentifier, requestIdentifier: alarm, userInfo: info, at: now) != nil)
+        #expect(NotificationManager.confirmation(actionIdentifier: UNNotificationDismissActionIdentifier, requestIdentifier: alarm, userInfo: info, at: now) == nil)
+        #expect(NotificationManager.confirmation(actionIdentifier: UNNotificationDefaultActionIdentifier, requestIdentifier: NotificationManager.bedtimeReminderIdentifier, userInfo: info, at: now) == nil)
+        #expect(NotificationManager.confirmation(actionIdentifier: NotificationManager.confirmAction, requestIdentifier: alarm, userInfo: [:], at: now) == nil)
+    }
+
+    @Test("Confirming cancels the repeats still to come and hands over the night")
+    func confirmingCancelsRepeats() async throws {
+        try await manager.schedule(plan(), now: date(day: 14, hour: 23))
+        var received: WakeUpConfirmation?
+        manager.onWakeUpConfirmed = { received = $0 }
+
+        let confirmation = WakeUpConfirmation(bedTime: date(day: 14, hour: 23, minute: 15), wakeTime: date(day: 15, hour: 7, minute: 2), latencyMinutes: 15)
+        manager.handle(confirmation)
+
+        #expect(received == confirmation)
+        #expect(center.pending.isEmpty)
+        #expect(Set(center.removedDelivered).isSuperset(of: NotificationManager.wakeUpIdentifiers))
+    }
+
+    // MARK: Permission
+
+    @Test("Asking for permission reports what the user answered")
+    func asksPermission() async {
+        center.status = .notDetermined
+        center.grantsPermission = false
+        #expect(await manager.requestAuthorization() == false)
+        #expect(await manager.authorizationStatus() == .denied)
     }
 }

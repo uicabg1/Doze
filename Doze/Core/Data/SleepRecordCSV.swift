@@ -4,6 +4,7 @@
 //
 //  The export and backup file (ADR-005): one row per night, oldest first.
 //  wake_time,bed_time,latency_min,energy,note
+//  An empty energy is a night not rated yet (ADR-006).
 //
 
 import Foundation
@@ -14,7 +15,8 @@ nonisolated enum SleepRecordCSV {
         let bedTime: Date
         let wakeTime: Date
         let latencyMinutes: Int
-        let energy: EnergyLevel
+        /// `nil` for a night logged from the alarm and not rated yet.
+        let energy: EnergyLevel?
         let note: String?
     }
 
@@ -46,7 +48,7 @@ nonisolated enum SleepRecordCSV {
                 formatter.string(from: night.wakeTime),
                 formatter.string(from: night.bedTime),
                 String(night.latencyMinutes),
-                String(night.energy.rawValue),
+                night.energy.map { String($0.rawValue) } ?? "",
                 escaped(night.note ?? "")
             ]
             text += fields.joined(separator: ",") + "\n"
@@ -83,9 +85,12 @@ nonisolated enum SleepRecordCSV {
         guard row.count == columns.count,
               let wakeTime = formatter.date(from: row[0]),
               let bedTime = formatter.date(from: row[1]),
-              let latency = Int(row[2]), latencyRange.contains(latency),
-              let energy = Int(row[3]).flatMap(EnergyLevel.init(rawValue:))
+              let latency = Int(row[2]), latencyRange.contains(latency)
         else { return nil }
+
+        // Empty = not rated yet; anything else must be 1–5.
+        let energy = Int(row[3]).flatMap(EnergyLevel.init(rawValue:))
+        guard energy != nil || row[3].isEmpty else { return nil }
 
         let minutesInBed = wakeTime.timeIntervalSince(bedTime) / 60
         guard minutesInBed > 0, minutesInBed <= Double(maxMinutesInBed) else { return nil }
@@ -161,9 +166,10 @@ nonisolated enum SleepRecordCSV {
 }
 
 extension SleepRecordCSV.Night {
-    /// `nil` for a record without a valid energy rating.
+    /// `nil` for a record whose energy is neither unrated nor 1–5.
     init?(record: SleepRecord) {
-        guard let energy = EnergyLevel(rawValue: record.energyLevel) else { return nil }
+        let energy = EnergyLevel(rawValue: record.energyLevel)
+        guard energy != nil || record.energyLevel == EnergyLevel.unrated else { return nil }
         self.init(
             bedTime: record.bedTime,
             wakeTime: record.wakeTime,

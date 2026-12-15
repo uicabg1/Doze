@@ -9,7 +9,7 @@ The first version is limited to the following features:
 **Core Features (Must Have):**
 * **Wake-up Time Calculation:** "If I go to sleep right now, at what time should I wake up to complete n cycles?" The app shows options from 3 to 7 cycles and includes the time needed to fall asleep.
 * **Bedtime Reverse Calculation:** "If I want to wake up at 7:00 AM, at what time should I go to sleep?"
-* **Wake-up Notification Trigger:** Local iOS notifications scheduled at the target wake-up time. The notification has a confirmation button that logs the wake-up time and creates a basic sleep record.
+* **Wake-up Notification Trigger:** A bell on the Wake-up and Bedtime screens schedules a local notification at the target wake-up time, which rings again 5 and 10 minutes later. On Bedtime, it also schedules a reminder to go to bed. The notification's "I'm up" button logs the night without a rating and opens Energy, where you rate it.
 * **Energy Level Metric:** 1-to-5 rating after waking up to track rest quality, plus an optional note.
 * **Sleep Metrics & Historical Logs:** Summary screen with average sleep duration, average energy, average time to fall asleep, daily logs, and a sorted history.
 * **Manual Adjustment:** Edit or log past sleep entries manually.
@@ -32,16 +32,17 @@ The first version is limited to the following features:
 
 ## Architecture
 
-The project follows the **MVVM (Model-View-ViewModel)** pattern, as recorded in [ADR-001](docs/adr/001-mvvm-architecture.md). The Model and service layers are implemented. The ViewModel and SwiftUI screens are still pending.
+The project follows the **MVVM (Model-View-ViewModel)** pattern, as recorded in [ADR-001](docs/adr/001-mvvm-architecture.md). The Model, services, ViewModels and the five SwiftUI screens (Wake-up, Bedtime, Logs, Energy and Settings) are implemented.
 
 * **Model:**
-  * `SleepRecord`: Primary `@Model` entity with `id`, `bedTime`, `wakeTime`, `energyLevel`, `note`, `createdAt`, and `sleepLatencyMinutes`. The computed `durationInHours` property subtracts the sleep latency from the total time in bed.
+  * `SleepRecord`: Primary `@Model` entity with `id`, `bedTime`, `wakeTime`, `energyLevel`, `note`, `createdAt`, and `sleepLatencyMinutes`. The computed `durationInHours` property subtracts the sleep latency from the total time in bed. An `energyLevel` of `0` marks a night logged from the alarm and not rated yet ([ADR-006](docs/adr/006-wake-up-alarm-flow.md)).
 * **Services / Logic Engine:**
   * `SleepCalculator`: Pure math utility for 90-minute cycles. It generates wake-up times and bedtimes for 3 to 7 cycles (including latency) and calculates completed cycles and estimated hours.
   * `SleepMetrics`: Data aggregator for average energy, average sleep duration, average latency, one-day lookup, and a history sorted from newest to oldest.
-  * `NotificationManager`: Requests permission, registers the `EVENT_YES_ACTION_CATEGORY` category with the `YES_ACTION` button, schedules a `WAKE_UP_ALARM` with bedtime and latency data, and cancels pending notifications. It also sends the confirmed record back through the `onSleepRecordConfirmed` callback.
-* **ViewModel:** Planned. It will bind UI state, call the services, and manage the SwiftData context.
-* **View:** Planned. Screens will use SwiftUI and the dark palette (`#1E1E1E` background, `#E9B71A` accent).
+  * `NotificationManager`: Asks for permission, registers the wake-up category with its "I'm up" button, and schedules the alarm, its two repeats, and the optional bedtime reminder, replacing any previous alarm. It turns "I'm up" into the night to log. It works against a `NotificationScheduling` protocol, so tests use a fake notification center.
+  * `AlarmState`: The single alarm shared by Wake-up and Bedtime. It remembers the alarm until the alarm rings out, is cancelled, or is confirmed, and logs the confirmed night through `SleepLogStore.saveWakeUp`.
+* **ViewModel:** `@Observable` classes per screen (`WakeUpViewModel`, `BedTimeViewModel`, `EnergyLogViewModel`, `LogsViewModel`, `SettingsViewModel`, `AlarmControlModel`) bind UI state, call the services, and use the SwiftData context through `SleepLogStore`.
+* **View:** SwiftUI screens in a warm dark palette with a single gold accent (`#E9B71A`).
 
 Architecture decisions are documented in [docs/adr](docs/adr). C4 diagrams, the UML diagram, and wireframes are in [docs/UML](docs/UML).
 

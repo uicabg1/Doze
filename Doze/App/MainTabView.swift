@@ -104,6 +104,7 @@ struct MainTabView: View {
     @State private var tabBarHeight: CGFloat = 0
     @Namespace private var tabNamespace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         // Every page stays alive (a note half written in Energy, the night picked
@@ -126,7 +127,13 @@ struct MainTabView: View {
         .background { Color.dozeCanvas.ignoresSafeArea() }
         .overlay(alignment: .bottom) { tabBar }
         .onPreferenceChange(TabBarHeightKey.self) { tabBarHeight = $0 }
-        .sensoryFeedback(.selection, trigger: selectedTab)    }
+        .sensoryFeedback(.selection, trigger: selectedTab)
+        // "I'm up" on the alarm logged the night: open Energy to rate it.
+        .onChange(of: AlarmState.shared.confirmationCount) { selectedTab = .energyRegister }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { AlarmState.shared.refresh() }
+        }
+    }
 
     @ViewBuilder
     private func page(for tab: Tabs) -> some View {

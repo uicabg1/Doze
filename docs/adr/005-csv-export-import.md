@@ -26,7 +26,7 @@ wake_time,bed_time,latency_min,energy,note
 ```
 
 * Times are ISO 8601 with the UTC offset, so a night keeps its local time when the file moves between time zones.
-* `energy` is 1–5. `note` may be empty and may contain commas, quotes (doubled) or line breaks (quoted field).
+* `energy` is 1–5, or empty for a night logged from the alarm and not rated yet (amended by ADR-006). `note` may be empty and may contain commas, quotes (doubled) or line breaks (quoted field).
 * The header is required: a file whose first row differs is rejected as "not a Doze export".
 
 **Import rules**

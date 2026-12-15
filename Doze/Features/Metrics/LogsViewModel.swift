@@ -124,8 +124,9 @@ final class LogsViewModel {
         return Int((metrics.averageSleepDuration(records: loggedRecords) * 60).rounded())
     }
 
+    /// Average energy of the week's rated nights, or `nil` while none is rated.
     var averageEnergy: Double? {
-        guard !loggedRecords.isEmpty else { return nil }
+        guard loggedRecords.contains(where: { $0.energyLevel != EnergyLevel.unrated }) else { return nil }
         return metrics.averageEnergyLevel(records: loggedRecords)
     }
 

@@ -61,6 +61,18 @@ final class WakeUpViewModel {
         ClockFormatter.duration(minutes: selectedCycles * calculator.dreamCycleMinutes)
     }
 
+    /// What the bell sets here: the alarm at the hero time, without a bedtime reminder
+    /// (you're going to bed now, or at the time you picked).
+    var alarmPlan: AlarmPlan {
+        AlarmPlan(
+            wakeTime: wakeUpTime,
+            bedTime: bedTime,
+            latencyMinutes: latencyMinutes,
+            cycles: selectedCycles,
+            includesBedtimeReminder: false
+        )
+    }
+
     /// Fill of the cycle arc, from 0 to 1.
     var progress: Double {
         guard let maxCycles = availableCycles.last, maxCycles > 0 else { return 0 }

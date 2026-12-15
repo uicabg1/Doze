@@ -13,6 +13,10 @@ enum EnergyLevel: Int, CaseIterable, Comparable, Sendable {
     case rested
     case charged
 
+    /// Stored in `SleepRecord.energyLevel` for a night logged from the alarm's "I'm up"
+    /// and not rated yet (ADR-006). `EnergyLevel(rawValue:)` gives `nil` for it.
+    static let unrated = 0
+
     /// One calm word for the level, shown under the battery.
     var title: String {
         switch self {

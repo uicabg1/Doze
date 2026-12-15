@@ -34,6 +34,21 @@ struct DozeApp: App {
         }
     }()
 
+    init() {
+        // Answer notifications from launch on: "I'm up" may be what opened the app.
+        let container = sharedModelContainer
+        let alarm = AlarmState.shared
+        alarm.logNight = { confirmation in
+            try SleepLogStore(context: container.mainContext).saveWakeUp(
+                bedTime: confirmation.bedTime,
+                wakeTime: confirmation.wakeTime,
+                latencyMinutes: confirmation.latencyMinutes
+            )
+        }
+        alarm.manager.becomeDelegate()
+        alarm.refresh()
+    }
+
     var body: some Scene {
         WindowGroup {
             MainTabView()
