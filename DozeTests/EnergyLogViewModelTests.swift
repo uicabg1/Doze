@@ -47,6 +47,43 @@ struct EnergyLogViewModelTests {
         text.replacingOccurrences(of: "\u{202F}", with: " ")
     }
 
+    // MARK: Suggested night (option B)
+
+    @Test("With nothing logged today, the proposed night is only a suggestion")
+    func proposedNightIsSuggested() {
+        let viewModel = makeViewModel(now: date(hour: 9))
+        #expect(viewModel.isSuggested)
+    }
+
+    @Test("Changing the wake-up time makes the night yours")
+    func editingWakeTimeConfirmsNight() {
+        let viewModel = makeViewModel(now: date(hour: 9))
+        viewModel.setWakeTime(date(hour: 7, minute: 30), now: date(hour: 9))
+        #expect(!viewModel.isSuggested)
+    }
+
+    @Test("Changing the bedtime makes the night yours")
+    func editingBedTimeConfirmsNight() {
+        let viewModel = makeViewModel(now: date(hour: 9))
+        viewModel.setBedTime(date(day: 13, hour: 23, minute: 45))
+        #expect(!viewModel.isSuggested)
+    }
+
+    @Test("Saving the suggestion makes it a logged night")
+    func savingConfirmsNight() throws {
+        let viewModel = makeViewModel(now: date(hour: 9))
+        viewModel.select(.rested)
+        try viewModel.save()
+        #expect(!viewModel.isSuggested)
+    }
+
+    @Test("A night already logged today, even unrated from the alarm, is not a suggestion")
+    func loggedNightIsNotSuggested() throws {
+        _ = try store.saveWakeUp(bedTime: date(day: 13, hour: 23), wakeTime: date(hour: 7), latencyMinutes: 15)
+        let viewModel = makeViewModel(now: date(hour: 9))
+        #expect(!viewModel.isSuggested)
+    }
+
     // MARK: Default night
 
     @Test("By default you woke up at the remembered wake-up time, once it has passed")

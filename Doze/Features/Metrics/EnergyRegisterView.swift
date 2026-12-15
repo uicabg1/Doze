@@ -78,6 +78,7 @@ struct EnergyRegisterView: View {
                 bedTime: viewModel.bedTimeText,
                 wakeTime: viewModel.wakeTimeText,
                 duration: viewModel.sleepDurationText,
+                isSuggested: viewModel.isSuggested,
                 onEditBedTime: { editingTime = .bedTime },
                 onEditWakeTime: { editingTime = .wakeTime }
             )
@@ -141,24 +142,28 @@ struct EnergyRegisterView: View {
 
 // MARK: - Last night
 
-/// "Last night 11:15 PM → 7:00 AM · 7 h 30 min"; each time opens a wheel.
+/// "Last night 11:15 PM → 7:00 AM · 7 h 30 min"; each time opens a wheel. While the night
+/// is only the app's guess it reads "Suggested", with the times in grey until touched.
 private struct LastNightLine: View {
     let bedTime: String
     let wakeTime: String
     let duration: String
+    let isSuggested: Bool
     let onEditBedTime: () -> Void
     let onEditWakeTime: () -> Void
+
+    private var title: String { isSuggested ? "Suggested" : "Last night" }
 
     var body: some View {
         // One line when it fits; at large text sizes, three short lines that never break a time.
         ViewThatFits(in: .horizontal) {
             HStack(spacing: DozeSpacing.xs) {
-                Text("Last night")
+                Text(title)
                 times
                 Text("· \(duration)").monospacedDigit()
             }
             VStack(spacing: 0) {
-                Text("Last night")
+                Text(title)
                 times
                 Text(duration).monospacedDigit()
             }
@@ -185,12 +190,12 @@ private struct LastNightLine: View {
                 .monospacedDigit()
                 .lineLimit(1)
                 .fixedSize()
-                .foregroundStyle(.dozeTextPrimary)
+                .foregroundStyle(isSuggested ? .dozeTextSecondary : .dozeTextPrimary)
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(label)
+        .accessibilityLabel(isSuggested ? "\(label), suggested" : label)
         .accessibilityValue(time)
         .accessibilityHint("Opens a time wheel")
     }
