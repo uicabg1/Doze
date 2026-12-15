@@ -15,10 +15,12 @@ struct BedTimeView: View {
     /// Bumped on every swipe step so the haptic fires only for user input, not clock refreshes.
     @State private var swipeSteps = 0
     @State private var isPickingWakeUpTime = false
+    @State private var alarm = AlarmControlModel()
     /// The moon's full circle, in global coordinates, so the sky's stars keep clear of it.
     @State private var moonFrame: CGRect?
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.isPageVisible) private var isPageVisible
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -34,6 +36,9 @@ struct BedTimeView: View {
             }
         }
         .sensoryFeedback(.selection, trigger: swipeSteps)
+        #if DEBUG
+        .task { if isPageVisible { alarm.applyLaunchPreview(viewModel.alarmPlan) } }
+        #endif
         .sheet(isPresented: $isPickingWakeUpTime) {
             TimeWheelSheet(
                 title: "When do you want to wake up?",
@@ -62,6 +67,13 @@ struct BedTimeView: View {
             Text("Bedtime")
                 .font(.title2.weight(.semibold))
                 .foregroundStyle(.dozeTextPrimary)
+                .multilineTextAlignment(.center)
+                // Room for the bell on the right, kept on both sides so the title stays centered.
+                .padding(.horizontal, 44)
+                .frame(maxWidth: .infinity)
+                .overlay(alignment: .trailing) {
+                    AlarmBell(model: alarm, theme: .night, plan: viewModel.alarmPlan)
+                }
                 .padding(.top, DozeSpacing.s)
 
             MoonIllustration()
@@ -130,8 +142,16 @@ struct BedTimeView: View {
                 accessibilityHint: "go to bed at \(viewModel.bedTimeText)"
             )
             .frame(maxWidth: 300)
+
+            // Confirms the alarm and reminder for a few seconds, pushing the screen up.
+            if alarm.toast != nil {
+                AlarmToast(model: alarm, theme: .night)
+                    .padding(.top, DozeSpacing.m)
+                    .transition(.alarmToast)
+            }
         }
         .animation(reduceMotion ? .dozeReduced : .dozeSmooth, value: viewModel.bedTimeHasPassed)
+        .animation(reduceMotion ? .dozeReduced : .dozeSmooth, value: alarm.toast)
         .padding(.horizontal, DozeSpacing.screenMargin)
         .padding(.bottom, DozeSpacing.xl)
     }

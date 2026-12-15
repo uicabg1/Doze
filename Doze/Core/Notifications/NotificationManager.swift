@@ -165,24 +165,36 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
 
     // MARK: UNUserNotificationCenterDelegate
 
+    // The completion-handler versions, finished on the main thread: with the async ones
+    // UIKit finishes the response off the main thread and aborts the app (seen on
+    // "I'm up" with the app in the background).
+
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        didReceive response: UNNotificationResponse
-    ) async {
-        guard let confirmation = Self.confirmation(
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        let confirmation = Self.confirmation(
             actionIdentifier: response.actionIdentifier,
             requestIdentifier: response.notification.request.identifier,
             userInfo: response.notification.request.content.userInfo,
             at: .now
-        ) else { return }
-        await MainActor.run { handle(confirmation) }
+        )
+        nonisolated(unsafe) let finish = completionHandler
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                if let confirmation { self.handle(confirmation) }
+            }
+            finish()
+        }
     }
 
     /// Shows the alarm and the reminder even while Doze is open.
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        willPresent notification: UNNotification
-    ) async -> UNNotificationPresentationOptions {
-        [.banner, .list, .sound]
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        completionHandler([.banner, .list, .sound])
     }
 }

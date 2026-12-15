@@ -15,8 +15,10 @@ struct WakeUpView: View {
     /// Bumped on every swipe step so the haptic fires only for user input, not clock refreshes.
     @State private var swipeSteps = 0
     @State private var isPickingBedTime = false
+    @State private var alarm = AlarmControlModel()
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.isPageVisible) private var isPageVisible
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -32,6 +34,9 @@ struct WakeUpView: View {
             }
         }
         .sensoryFeedback(.selection, trigger: swipeSteps)
+        #if DEBUG
+        .task { if isPageVisible { alarm.applyLaunchPreview(viewModel.alarmPlan) } }
+        #endif
         .sheet(isPresented: $isPickingBedTime) {
             TimeWheelSheet(
                 title: "When will you fall asleep?",
@@ -64,6 +69,13 @@ struct WakeUpView: View {
             Text("Wake-up Time")
                 .font(.title2.weight(.semibold))
                 .foregroundStyle(.dozeTextPrimary)
+                .multilineTextAlignment(.center)
+                // Room for the bell on the right, kept on both sides so the title stays centered.
+                .padding(.horizontal, 44)
+                .frame(maxWidth: .infinity)
+                .overlay(alignment: .trailing) {
+                    AlarmBell(model: alarm, theme: .dawn, plan: viewModel.alarmPlan)
+                }
                 .padding(.top, DozeSpacing.s)
 
             SunIllustration()
@@ -119,8 +131,16 @@ struct WakeUpView: View {
                 accessibilityHint: "wake up at \(viewModel.wakeUpTimeText)"
             )
             .frame(maxWidth: 300)
+
+            // Confirms the alarm for a few seconds, pushing the screen up while it shows.
+            if alarm.toast != nil {
+                AlarmToast(model: alarm, theme: .dawn)
+                    .padding(.top, DozeSpacing.m)
+                    .transition(.alarmToast)
+            }
         }
         .animation(reduceMotion ? .dozeReduced : .dozeSmooth, value: viewModel.followsCurrentTime)
+        .animation(reduceMotion ? .dozeReduced : .dozeSmooth, value: alarm.toast)
         .padding(.horizontal, DozeSpacing.screenMargin)
         .padding(.bottom, DozeSpacing.xl)
     }

@@ -84,6 +84,13 @@ final class AlarmState {
         if now > end { store(nil) }
     }
 
+    #if DEBUG
+    /// Shows `plan` as set, in memory only (screenshots).
+    func preview(_ plan: AlarmPlan) {
+        self.plan = plan
+    }
+    #endif
+
     // MARK: Helpers
 
     private func wakeUpConfirmed(_ confirmation: WakeUpConfirmation) {

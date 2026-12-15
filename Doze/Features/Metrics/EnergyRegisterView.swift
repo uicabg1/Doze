@@ -59,6 +59,8 @@ struct EnergyRegisterView: View {
             Text("Your rating is still here. Try again in a moment.")
         }
         .task { load() }
+        // The alarm's "I'm up" just logged this morning's night: show it, ready to rate.
+        .onChange(of: AlarmState.shared.confirmationCount) { load() }
         .onChange(of: scenePhase) { _, phase in
             // A new morning starts fresh; the same day keeps what is on screen.
             if phase == .active, !Calendar.current.isDateInToday(viewModel.wakeTime) { load() }
