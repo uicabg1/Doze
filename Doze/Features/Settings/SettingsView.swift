@@ -497,6 +497,14 @@ private struct AboutSection: View {
                 .accessibilityValue(sinceText ?? "")
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction(.default, onOpen)
+
+                CardDivider()
+
+                Link(destination: DozeLinks.privacyPolicy) {
+                    ActionRow(icon: "hand.raised", title: "Privacy Policy", opensExternally: true)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Opens in Safari")
             }
 
             Text("Doze \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")")
@@ -604,6 +612,8 @@ private struct ActionRow: View {
     var isEnabled = true
     var isDestructive = false
     var showsChevron = false
+    /// A link that leaves the app (Safari): an arrow instead of the chevron.
+    var opensExternally = false
     /// The hidden detail on About, in gold.
     var isHighlighted = false
 
@@ -634,8 +644,8 @@ private struct ActionRow: View {
                     .font(.footnote)
                     .foregroundStyle(.dozeTextTertiary)
             }
-            if showsChevron {
-                Image(systemName: "chevron.right")
+            if showsChevron || opensExternally {
+                Image(systemName: opensExternally ? "arrow.up.right" : "chevron.right")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.dozeTextTertiary)
                     .accessibilityHidden(true)
