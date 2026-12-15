@@ -17,8 +17,10 @@ class SleepRecord {
     var note: String?
     var createdAt: Date = Date()
     var sleepLatencyMinutes: Int
+    /// Hours actually asleep: time in bed minus the latency, never below zero
+    /// (a short nap can be shorter than the time it takes to fall asleep).
     var durationInHours: Double {
-        return ((wakeTime.timeIntervalSince(bedTime) / 60) - Double(sleepLatencyMinutes)) / 60
+        max(0, ((wakeTime.timeIntervalSince(bedTime) / 60) - Double(sleepLatencyMinutes)) / 60)
     }
     
     init(
