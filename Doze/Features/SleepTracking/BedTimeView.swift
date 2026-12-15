@@ -201,6 +201,8 @@ private struct MoonIllustration: View {
             .containerRelativeFrame(.horizontal) { width, _ in
                 (width - 2 * DozeSpacing.screenMargin) * Self.widthFraction
             }
+            // The oversized image still takes touches above the mask, over the bell.
+            .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
 }

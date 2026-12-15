@@ -33,7 +33,9 @@ struct AlarmBell: View {
                 .contentTransition(.symbolEffect(.replace))
                 .symbolEffect(.bounce, value: model.successCount)
                 .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+                // 60 × 60 pt to touch, 44 pt in the layout: a small glyph at the screen's
+                // edge was easy to miss, and the title stays centered.
+                .contentShape(Rectangle().inset(by: -DozeSpacing.s))
         }
         .buttonStyle(.plain)
         .sensoryFeedback(.success, trigger: model.successCount)
