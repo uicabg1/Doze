@@ -35,6 +35,10 @@ final class EnergyLogViewModel {
     var bedTime: Date { entry.bedTime }
     var wakeTime: Date { entry.wakeTime }
 
+    /// `true` while the night on screen is the app's guess (nothing logged today and the
+    /// times untouched), so the screen doesn't present it as a night that happened.
+    private(set) var isSuggested = false
+
     /// Goes up on every successful save, to trigger the success haptic.
     private(set) var saveCount = 0
 
@@ -103,6 +107,7 @@ final class EnergyLogViewModel {
             )
             entry = stored
             saved = stored
+            isSuggested = false
         } else {
             let wakeTime = defaultWakeTime(now: now)
             entry = Entry(
@@ -112,6 +117,7 @@ final class EnergyLogViewModel {
                 wakeTime: wakeTime
             )
             saved = nil
+            isSuggested = true
         }
     }
 
@@ -125,6 +131,7 @@ final class EnergyLogViewModel {
         let parts = calendar.dateComponents([.hour, .minute], from: date)
         entry.wakeTime = previousOccurrence(hour: parts.hour ?? 0, minute: parts.minute ?? 0, notAfter: now)
         setBedTime(bedTime)
+        isSuggested = false
     }
 
     /// Sets when you went to bed: the latest occurrence of that time of day before waking up.
@@ -132,6 +139,7 @@ final class EnergyLogViewModel {
         let parts = calendar.dateComponents([.hour, .minute], from: date)
         let justBeforeWaking = wakeTime.addingTimeInterval(-60)
         entry.bedTime = previousOccurrence(hour: parts.hour ?? 0, minute: parts.minute ?? 0, notAfter: justBeforeWaking)
+        isSuggested = false
     }
 
     func save() throws {
@@ -145,6 +153,7 @@ final class EnergyLogViewModel {
         )
         // Keep the note as typed on screen; only spaces around it are dropped in storage.
         saved = entry
+        isSuggested = false
         saveCount += 1
     }
 
