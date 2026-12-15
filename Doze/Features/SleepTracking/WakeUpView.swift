@@ -36,6 +36,7 @@ struct WakeUpView: View {
         .sensoryFeedback(.selection, trigger: swipeSteps)
         #if DEBUG
         .task { if isPageVisible { alarm.applyLaunchPreview(viewModel.alarmPlan) } }
+        .task { if let bedTime = DebugLaunch.wakeUpBedTime { viewModel.setBedTime(bedTime) } }
         #endif
         .sheet(isPresented: $isPickingBedTime) {
             TimeWheelSheet(

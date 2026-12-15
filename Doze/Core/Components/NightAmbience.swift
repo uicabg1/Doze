@@ -91,6 +91,13 @@ enum DebugLaunch {
     /// `-ambienceTime <seconds>` freezes the animated skies at that moment.
     static let ambienceTime: Double? = value(after: "-ambienceTime").flatMap(Double.init)
 
+    /// `-wakeUpBedTime HH:mm` makes Wake-up plan from that bedtime instead of now.
+    static let wakeUpBedTime: Date? = value(after: "-wakeUpBedTime").flatMap { text in
+        let parts = text.split(separator: ":").compactMap { Int($0) }
+        guard parts.count == 2 else { return nil }
+        return Calendar.current.date(bySettingHour: parts[0], minute: parts[1], second: 0, of: .now)
+    }
+
     static func value(after flag: String) -> String? {
         let args = ProcessInfo.processInfo.arguments
         guard let index = args.firstIndex(of: flag), index + 1 < args.count else { return nil }
