@@ -78,6 +78,17 @@ final class BedTimeViewModel {
         ClockFormatter.duration(minutes: selectedCycles * calculator.dreamCycleMinutes)
     }
 
+    /// What the bell sets here: the alarm at the wake-up time and a reminder at the bedtime.
+    var alarmPlan: AlarmPlan {
+        AlarmPlan(
+            wakeTime: wakeUpTime,
+            bedTime: bedTime,
+            latencyMinutes: latencyMinutes,
+            cycles: selectedCycles,
+            includesBedtimeReminder: true
+        )
+    }
+
     /// Fill of the cycle arc, from 0 to 1.
     var progress: Double {
         guard let maxCycles = availableCycles.last, maxCycles > 0 else { return 0 }
