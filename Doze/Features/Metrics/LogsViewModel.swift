@@ -186,7 +186,7 @@ final class LogsViewModel {
     func timeText(_ date: Date) -> String { clock.text(date) }
 
     func durationText(of record: SleepRecord) -> String {
-        ClockFormatter.duration(minutes: max(0, minutesAsleep(record)))
+        ClockFormatter.duration(minutes: minutesAsleep(record))
     }
 
     /// The newest day of the week (today, as of the last load).

@@ -149,7 +149,24 @@ struct SleepRecordTests {
         
         #expect(record.durationInHours == 0.0)
     }
-    
+
+    @Test("A latency longer than the time in bed gives zero sleep, never negative")
+    func durationIsNeverNegative() throws {
+        // A real night from a device test: 14 min 18 s in bed with a 15-minute latency.
+        let calendar = Calendar.current
+        let bedTime = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: 0, minute: 49, second: 59)))
+        let wakeTime = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: 1, minute: 4, second: 17)))
+
+        let record = SleepRecord(
+            bedTime: bedTime,
+            wakeTime: wakeTime,
+            energyLevel: 4,
+            sleepLatencyMinutes: 15
+        )
+
+        #expect(record.durationInHours == 0.0)
+    }
+
     @MainActor @Test("Persistence in memory")
     func testPersistance() throws {
         let config = ModelConfiguration(isStoredInMemoryOnly: true) //ModelConfiguration
